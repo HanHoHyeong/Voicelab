@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!/.env.example
+/dist/server/
+/dist/.openai/
+/dist/drizzle/
+*.sqlite
+*.sqlite-*
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "보이스랩",
+  "short_name": "보이스랩",
+  "description": "한 소절씩 연습하는 노래 코칭 웹앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101617",
+  "theme_color": "#101617",
+  "icons": [
+    { "src": "./assets/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

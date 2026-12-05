@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101617">
+  <meta name="description" content="한 곡을 부르고 아쉬운 소절을 골라 연습하는 보이스랩 웹앱">
+  <title>보이스랩 노래 코칭 웹앱</title>
+  <link rel="icon" href="./assets/app-icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./assets/app-icon-180.png" sizes="180x180">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./design.css">
+  <script defer src="./assets/qrcode.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-bank" aria-hidden="true">
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 10v2m-3 0h6"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+  <symbol id="headphones" viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="4" y="13" width="4" height="7" rx="2"/><rect x="16" y="13" width="4" height="7" rx="2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-9 5h2"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></symbol>
+  <symbol id="trend" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-4 3 2 4-6"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3zM7 9h9m-9 4h6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
+</svg>
+<div id="top" aria-hidden="true"></div>
+<header class="header">
+  <nav class="nav shell" aria-label="주 메뉴">
+    <a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span><span>보이스랩</span></a>
+    <button class="menu-btn icon-button" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="메뉴 열기"><svg><use href="#menu"/></svg></button>
+    <div class="nav-links" id="nav-links">
+      <a href="#coach" data-section-link>연습실</a><a href="#growth" data-section-link>성장기록</a><a href="#community" data-section-link>커뮤니티</a><a href="#about" data-section-link>이용 방법</a><a href="#booth-connect" data-section-link>부스 연결</a>
+    </div>
+    <button class="btn btn-dark nav-cta" id="account-button" data-account-open type="button" aria-label="로그인 새 창 열기">로그인</button>
+  </nav>
+</header>
+<main id="main">
+  <section class="hero shell" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">한 소절씩<br>노래가 <em>달라져요</em></h1>
+      <p>내 목소리를 듣고 아쉬운 소절을 다시 불러요</p>
+      <div class="hero-actions"><a class="btn btn-lime" href="#coach"><svg aria-hidden="true"><use href="#play"/></svg> 연습 시작하기</a></div>
+    </div>
+    <div class="hero-studio">
+      <img src="./assets/vocal-studio.jpg" alt="녹음실에서 헤드폰을 쓰고 노래하는 모습" width="1440" height="1080" fetchpriority="high">
+    </div>
+  </section>
+  <div class="home-access shell">
+    <section class="home-feature" aria-labelledby="demo-label">
+      <h2 id="demo-label">시연곡</h2>
+      <a class="hero-song" href="#mr-coach" id="open-demo-song">
+        <span class="hero-song-icon"><svg aria-hidden="true"><use href="#wave"/></svg></span>
+        <span><strong>헤어지자 말해요</strong><small>박재정</small></span>
+        <span class="hero-song-play"><svg aria-hidden="true"><use href="#play"/></svg><span class="sr-only">시연곡 연습하기</span></span>
+      </a>
+    </section>
+    <nav class="home-shortcuts" aria-label="보이스랩 바로가기">
+      <a href="#coach"><svg aria-hidden="true"><use href="#search"/></svg><strong>곡 찾기</strong></a>
+      <a href="#growth"><svg aria-hidden="true"><use href="#trend"/></svg><strong>성장기록</strong></a>
+      <a href="#community"><svg aria-hidden="true"><use href="#chat"/></svg><strong>커뮤니티</strong></a>
+    </nav>
+  </div>
+
+  <section class="section coach-section shell" id="coach" aria-labelledby="coach-title">
+    <div class="heading"><h2 id="coach-title">노래 연습실</h2><p>부르고 싶은 곡을 찾아 반주에 맞춰 연습해 보세요</p></div>
+    <div class="practice-workspace">
+      <div class="song-library">
+        <form class="song-library-search" id="song-library-form">
+          <label for="song-library-query">곡 찾기</label>
+          <div>
+            <input id="song-library-query" name="query" type="search" placeholder="곡 제목 또는 가수" maxlength="100">
+            <button class="btn btn-dark" type="submit">검색</button>
+          </div>
+        </form>
+        <p id="song-library-status" role="status"></p>
+        <ul id="song-library-results" class="song-library-results" aria-label="선택할 수 있는 노래"></ul>
+      </div>
+      <section class="mr-coach" id="mr-coach" aria-labelledby="mr-title" hidden>
+        <header class="mr-header">
+          <div><p id="mr-artist" class="studio-meta"></p><h3 id="mr-title" tabindex="-1">헤어지자 말해요</h3></div>
+        </header>
+        <div class="mr-layout">
+          <div class="mr-vocal">
+            <h4>내 음정</h4>
+            <canvas id="mr-pitch" role="img" aria-label="마이크에서 감지한 음높이의 시간 변화"></canvas>
+            <dl class="mr-metrics">
+              <div><dt>현재 음</dt><dd id="mr-note">—</dd></div>
+              <div><dt>부른 음역</dt><dd id="mr-range">—</dd></div>
+              <div><dt>최장 지속 시간</dt><dd id="mr-hold">—</dd></div>
+            </dl>
+          </div>
+          <div class="mr-music">
+            <div class="mr-music-head">
+              <span class="mr-music-icon"><svg aria-hidden="true"><use href="#headphones"/></svg></span>
+              <div><h4>반주</h4><small>YouTube</small></div>
+              <button id="mr-load" type="button" class="btn btn-outline">반주 불러오기</button>
+            </div>
+            <div class="mr-player" id="mr-player"></div>
+            <details class="mr-options" id="mr-options">
+              <summary>반주 링크와 영상<svg aria-hidden="true"><use href="#plus"/></svg></summary>
+              <div class="mr-links">
+                <a id="mr-external" class="btn btn-outline" target="_blank" rel="noopener">YouTube에서 열기</a>
+                <a id="mr-supplied" class="studio-link" target="_blank" rel="noopener" hidden>가사 영상</a>
+              </div>
+              <form class="mr-link-form" id="mr-link-form">
+                <label for="mr-url">YouTube 반주 링크</label>
+                <div>
+                  <input id="mr-url" type="url" placeholder="https://youtu.be/…" required>
+                  <button class="btn btn-outline" type="submit">연결</button>
+                </div>
+              </form>
+            </details>
+            <p class="mr-status" id="mr-player-status" role="status"></p>
+            <form class="mr-loop-form" id="mr-loop-form" hidden>
+              <fieldset>
+                <legend>구간 반복</legend>
+                <div class="mr-loop-fields">
+                  <label>시작 <input id="mr-from" inputmode="numeric" placeholder="00:00" required></label>
+                  <button class="btn btn-glass" id="mr-set-from" type="button" aria-label="현재 영상 위치를 시작에 넣기">현재 위치</button>
+                  <label>끝 <input id="mr-to" inputmode="numeric" placeholder="00:15" required></label>
+                  <button class="btn btn-glass" id="mr-set-to" type="button" aria-label="현재 영상 위치를 끝에 넣기">현재 위치</button>
+                </div>
+                <button class="btn btn-lime" id="mr-repeat" type="submit">반복 재생</button>
+                <button class="btn btn-glass" id="mr-stop-repeat" type="button" hidden>반복 해제</button>
+              </fieldset>
+            </form>
+          </div>
+          <div class="mr-action">
+            <button class="btn btn-lime" type="button" id="mr-mic">마이크 분석 시작</button>
+            <p class="mr-status" id="mr-mic-status" role="status">이어폰을 쓰고 내 목소리를 분석해 보세요</p>
+            <p class="mr-guide">이 곡은 내 음높이와 음 유지를 측정해요<br>원곡 대비 채점에는 기준 멜로디가 필요해요</p>
+          </div>
+        </div>
+      </section>
+      <div class="coach-app" id="reference-coach">
+        <div class="coach-top"><span class="app-title"><span class="brand-mark"><svg><use href="#wave"/></svg></span> 보이스랩</span><button class="btn btn-outline studio-expand" id="studio-expand" type="button" hidden>전체 화면</button></div>
+        <ol class="stepper" aria-label="코칭 진행 단계">
+          <li class="is-active"><span>1</span><b class="step-label">곡 분석</b></li><li><span>2</span><b class="step-label">소절 선택</b></li><li><span>3</span><b class="step-label">따라 부르기</b></li><li><span>4</span><b class="step-label">전후 비교</b></li>
+        </ol>
+        <div class="coach-grid">
+          <section class="studio" aria-labelledby="studio-title">
+            <div class="studio-heading">
+              <div><p class="studio-meta" id="studio-meta">창작 연습곡</p><h3 id="studio-title">첫빛</h3></div>
+              <span class="studio-badge" id="studio-badge">샘플 미리보기</span>
+            </div>
+            <div class="studio-views" aria-label="악보 표시">
+              <button type="button" data-studio-view="all" aria-pressed="true">전체</button>
+              <button type="button" data-studio-view="lyrics" aria-pressed="false">가사</button>
+              <button type="button" data-studio-view="pitch" aria-pressed="false">음정</button>
+              <button type="button" data-studio-view="expression" aria-pressed="false">표현</button>
+              <button type="button" data-studio-view="voice" aria-pressed="false">발성</button>
+            </div>
+            <div class="studio-score" id="studio-score" data-view="all">
+              <div class="studio-plot" id="studio-plot"><canvas id="pitch-chart" role="img" aria-label="가로축은 시간 · 세로축은 음높이"></canvas></div>
+              <div class="studio-lyrics-track" id="studio-lyrics-track" aria-hidden="true"></div>
+              <div class="studio-lyrics-only" id="studio-lyrics-only" hidden></div>
+              <div class="studio-expression" id="studio-expression"></div>
+            </div>
+            <div class="studio-legend" id="studio-legend" aria-label="악보 범례"></div>
+            <p class="studio-guide" id="studio-guide"></p>
+            <div class="studio-transport">
+              <div class="studio-phrase-list" id="studio-phrases" aria-label="재생 구간"></div>
+              <div class="studio-player">
+                <button type="button" id="studio-play" class="btn btn-lime"><svg aria-hidden="true"><use href="#play"/></svg><span>전곡 듣기</span></button>
+                <button type="button" id="studio-train" class="studio-link" hidden>이 소절 연습</button>
+                <div class="studio-clock"><span id="studio-time">00:00</span><span aria-hidden="true">/</span><span id="studio-duration">00:09</span></div>
+              </div>
+              <div class="studio-progress" aria-hidden="true"><i id="studio-progress"></i></div>
+            </div>
+          </section>
+          <div class="coach-side">
+            <div class="coach-controls" id="coach-controls">
+              <div id="stage-content"></div>
+              <p class="live-feedback" id="live-feedback" role="status"></p>
+            </div>
+            <div class="studio-range" aria-labelledby="studio-range-title">
+              <div class="studio-range-head">
+                <div><h3 id="studio-range-title">편한 음역</h3><p id="studio-range-song"></p></div>
+                <button type="button" class="text-button" id="studio-range-edit" aria-controls="studio-range-form" aria-expanded="false">설정</button>
+              </div>
+              <p id="studio-range-label"></p>
+              <button type="button" class="btn btn-outline" id="studio-range-apply" hidden>추천 키 적용</button>
+              <form class="studio-range-form" id="studio-range-form" hidden>
+                <label for="studio-low">낮은 음</label><select id="studio-low" required></select>
+                <label for="studio-high">높은 음</label><select id="studio-high" required></select>
+                <button type="submit" class="btn btn-dark">음역 저장</button>
+              </form>
+              <p class="studio-range-status" id="studio-range-status" role="status"></p>
+            </div>
+          </div>
+        </div>
+        <div class="history-bar"><button class="text-button" id="open-history" type="button"><svg><use href="#calendar"/></svg> 내 성장기록<span id="history-count" hidden></span></button><span>마이크 음성은 브라우저에서 분석하고 결과 수치만 저장해요</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section member-section shell" id="growth" aria-labelledby="growth-title">
+    <div class="heading"><h2 id="growth-title" tabindex="-1">내 성장기록</h2><p id="growth-intro">연습을 저장하고 같은 소절에서 달라진 음정을 확인해요</p></div>
+    <div class="member-layout">
+      <div class="member-panel">
+        <dl class="growth-stats" id="growth-stats"></dl>
+        <label class="history-filter" id="history-filter" hidden>기록 필터<select id="history-group"></select></label>
+        <div id="history-trend"></div>
+        <h3 class="member-panel-title">연습 내역</h3>
+        <div id="history-list"></div>
+        <p class="member-status" id="growth-status" role="status"></p>
+      </div>
+      <aside class="member-panel sync-panel" aria-labelledby="sync-title">
+        <h3 id="sync-title">앱 데이터 연동</h3>
+        <p>보이스랩 연습 기록 JSON 파일을 가져오거나 내보낼 수 있어요</p>
+        <div id="sync-sign-in"><button class="btn btn-outline" data-account-open type="button">로그인하고 연동하기</button></div>
+        <div id="sync-actions" hidden>
+          <form id="sync-import" class="member-form">
+            <label for="practice-file">기록 파일<input id="practice-file" type="file" name="file" accept=".json,application/json" required></label>
+            <button class="btn btn-dark" type="submit">기록 가져오기</button>
+          </form>
+          <button class="btn btn-outline" id="sync-export" type="button">기록 내보내기</button>
+          <button class="btn btn-outline" id="sync-guest" type="button" hidden>로그인 전 기록 가져오기</button>
+        </div>
+        <p class="member-status" id="sync-status" role="status"></p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section member-section shell" id="community" aria-labelledby="community-title">
+    <div class="heading"><h2 id="community-title">노래 커뮤니티</h2><p>곡별 게시글을 보거나 같은 조건으로 점수를 비교하고 대결해요</p></div>
+    <div class="member-panel song-browser">
+      <form id="community-search-form" class="song-search">
+        <label for="community-song-search">노래 제목</label>
+        <div class="song-search-field"><input id="community-song-search" name="song" type="search" placeholder="노래 제목으로 검색"><button class="btn btn-dark" type="submit">곡 검색</button></div>
+      </form>
+      <div class="filter-row" id="community-song-results" aria-label="찾은 곡"></div>
+      <div class="song-browser-bottom">
+        <div><strong id="community-selected-song">전체 곡</strong><button class="text-button" id="community-clear-song" type="button" hidden>전체 곡 보기</button></div>
+        <div id="community-views" class="filter-row" aria-label="곡별 메뉴">
+          <button class="chip" type="button" data-community-view="posts" aria-pressed="true">게시글</button>
+          <button class="chip" type="button" data-community-view="scores" aria-pressed="false">점수 비교</button>
+          <button class="chip" id="community-view-duels" type="button" data-community-view="duels" aria-pressed="false">대결</button>
+        </div>
+      </div>
+    </div>
+    <div class="member-layout" id="community-posts">
+      <div class="member-panel">
+        <div class="filter-row community-filters" id="community-filters" aria-label="게시글 분류">
+          <button class="chip" data-category="" aria-pressed="true" type="button">전체</button>
+          <button class="chip" data-category="연습 질문" aria-pressed="false" type="button">연습 질문</button>
+          <button class="chip" data-category="노래 추천" aria-pressed="false" type="button">노래 추천</button>
+          <button class="chip" data-category="연습 후기" aria-pressed="false" type="button">연습 후기</button>
+        </div>
+        <div id="community-feed"></div>
+      </div>
+      <aside class="member-panel compose-panel" aria-labelledby="compose-title">
+        <h3 id="compose-title">글 쓰기</h3>
+        <div id="community-sign-in"><button class="btn btn-outline" data-account-open type="button">로그인하고 참여하기</button></div>
+        <form id="community-form" class="member-form" hidden>
+          <label>분류<select name="category"><option>연습 질문</option><option>노래 추천</option><option>연습 후기</option></select></label>
+          <label>노래 제목 (선택)<input name="song" maxlength="60"></label>
+          <label>글 제목<input name="title" maxlength="80" required></label>
+          <label>내용<textarea name="body" maxlength="1200" rows="5" required></textarea></label>
+          <button class="btn btn-dark" type="submit">글 등록</button>
+        </form>
+        <p class="member-status" id="community-status" role="status"></p>
+      </aside>
+    </div>
+    <div class="member-panel scoreboard" id="community-scoreboard" hidden>
+      <p class="empty" id="scoreboard-empty">코칭을 지원하는 곡을 선택하면 점수를 비교할 수 있어요</p>
+      <div class="score-controls" id="score-controls" hidden>
+        <label>소절<select id="score-phrase"><option value="0">도입</option><option value="1" selected>후렴</option><option value="2">마무리</option></select></label>
+        <label>키<select id="score-key"><option value="-12">−12</option><option value="-5">−5</option><option value="0" selected>기본</option><option value="3">+3</option></select></label>
+        <label>측정 방식<select id="score-mode"><option value="sample">샘플</option><option value="microphone">마이크</option></select></label>
+      </div>
+      <p class="score-selection" id="score-selection-label"></p>
+      <div class="score-content" id="score-content" hidden>
+        <section class="score-mine" aria-labelledby="score-mine-title">
+          <h3 id="score-mine-title">내 최고 점수</h3><b id="my-song-score">기록 없음</b><p id="my-song-help"></p>
+          <button class="btn btn-dark" id="publish-score" type="button" hidden>이 점수 등록</button>
+          <button class="btn btn-dark" id="practice-score" type="button" hidden>이 조건으로 연습</button>
+          <button class="btn btn-outline" id="scores-login" data-account-open type="button">로그인</button>
+        </section>
+        <section aria-labelledby="score-ranking-title"><h3 id="score-ranking-title">곡별 순위</h3><ol class="score-ranking" id="score-ranking"></ol></section>
+      </div>
+      <section id="duel-content" hidden aria-labelledby="duel-title"><h3 id="duel-title">내 대결</h3><p id="duel-note" class="booth-help"></p><ul id="duel-list" class="duel-list"></ul></section>
+      <p id="scoreboard-status" class="member-status" role="status"></p>
+      <p class="scoreboard-caption">같은 브라우저의 체험 프로필끼리 점수를 등록하고 대결할 수 있어요</p>
+    </div>
+  </section>
+
+  <section class="section about-section shell" id="about" aria-labelledby="about-title">
+    <div class="heading"><h2 id="about-title">한 곡을 깊게 연습하는 방법</h2></div>
+    <div class="method-grid">
+      <article class="method"><span class="method-icon"><svg><use href="#mic"/></svg></span><h3>부르고 분석하기</h3><p>연습 반주에 맞춰 부르면 음정과 박자를 분석하고 점수와 음 유지 시간을 보여줘요</p></article>
+      <article class="method"><span class="method-icon"><svg><use href="#headphones"/></svg></span><h3>소절 골라 따라 부르기</h3><p>추천 소절이나 원하는 소절을 골라 천천히 반복해서 듣고 따라 불러요</p></article>
+      <article class="method"><span class="method-icon"><svg><use href="#check"/></svg></span><h3>바로 비교하고 이어가기</h3><p>같은 소절을 다시 불러 음정과 유지 시간을 비교하고 기록에서 연습을 이어가요</p></article>
+    </div>
+    <details class="concept-note"><summary>채점은 어떤 곡에서 할 수 있나요?<svg><use href="#plus"/></svg></summary><p>기준 멜로디가 있는 보이스랩 창작 연습곡에서 음정과 박자를 채점해요<br>검색으로 찾은 곡은 마이크로 내 음높이와 음 유지 시간을 확인할 수 있어요</p></details>
+  </section>
+
+  <section class="section member-section shell" id="booth-connect" aria-labelledby="booth-connect-title">
+    <div class="heading"><h2 id="booth-connect-title" tabindex="-1">부스 연결 시연</h2><p>웹앱에서 연결 QR을 만들고 연습 결과를 성장기록으로 가져오는 과정을 체험해요</p></div>
+    <div class="member-layout booth-connect-layout">
+      <article class="member-panel booth-app" id="booth-app">
+        <div class="booth-app-head"><span class="method-icon"><svg aria-hidden="true"><use href="#pin"/></svg></span><h3>내 부스 연결</h3></div>
+        <p id="booth-paired" class="booth-state">연결된 부스 없음</p>
+        <p id="booth-pending" class="booth-pending"></p>
+        <p id="booth-pending-help" class="booth-help"></p>
+        <div class="form-actions booth-actions">
+          <button class="btn btn-dark" id="booth-accept" type="button" hidden>이 부스 연결</button>
+          <button class="btn btn-dark" id="booth-import-result" type="button" hidden>내 성장기록에 저장</button>
+          <button class="btn btn-outline" id="booth-unpair" type="button" hidden>연결 해제</button>
+        </div>
+        <form class="member-form booth-link-form" id="booth-link-form">
+          <label>QR 링크 직접 입력<input name="link" type="text" inputmode="url" autocomplete="off" placeholder="부스 연결 또는 결과 링크" required></label>
+          <button class="btn btn-outline" type="submit">링크 열기</button>
+        </form>
+        <p class="member-status" id="booth-status" role="status"></p>
+      </article>
+      <details class="member-panel booth-terminal">
+        <summary>웹으로 부스 단말 시연</summary>
+        <form class="member-form" id="booth-terminal-form">
+          <label>예시 부스 선택<select name="booth" required></select></label>
+          <label>앱 접속 주소<input name="appAddress" type="url" maxlength="200" required></label>
+          <button class="btn btn-dark" type="submit">연결 QR 만들기</button>
+        </form>
+        <p class="member-status" id="booth-terminal-status" role="status"></p>
+        <div id="booth-terminal-output" hidden>
+          <p id="booth-terminal-expiry"></p>
+          <div class="qr-image" id="booth-pair-image"></div>
+          <label class="sr-only" for="booth-pair-url">부스 연결 링크</label><input id="booth-pair-url" readonly>
+          <div class="form-actions">
+            <button class="btn btn-outline" id="copy-booth" type="button">링크 복사</button>
+            <a class="btn btn-dark" href="#coach">웹에서 노래하기</a>
+            <button class="text-button" id="booth-close-terminal" type="button">QR 표시 종료</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="section booth-section shell" id="booths" aria-labelledby="booth-title">
+    <div class="heading heading-row"><div><h2 id="booth-title">부스 설치 후보지</h2><p>발표에 사용하는 지역별 후보 상권을 둘러보세요</p></div><span class="tag"><span class="dot"></span> 설치 전</span></div>
+    <div class="locator">
+      <div class="locator-sidebar">
+        <label class="sr-only" for="booth-search">지역 또는 상권 검색</label>
+        <div class="search-box"><svg><use href="#pin"/></svg><input id="booth-search" type="search" placeholder="지역 또는 상권 검색"></div>
+        <div class="filter-row" aria-label="지역 필터"><button class="chip" type="button" data-region="전체" aria-pressed="true">전체</button><button class="chip" type="button" data-region="부산" aria-pressed="false">부산</button><button class="chip" type="button" data-region="서울" aria-pressed="false">서울</button></div>
+        <div class="location-results" id="location-results"></div>
+      </div>
+      <div class="map-card" id="map-card">
+        <div class="map-visual" aria-hidden="true">
+          <span class="map-water"></span><span class="map-park p1"></span><span class="map-park p2"></span><span class="map-road r1"></span><span class="map-road r2"></span><span class="map-road r3"></span><span class="map-road r4"></span><span class="map-road r5"></span><span class="map-road r6"></span>
+          <span class="map-marker"><svg><use href="#pin"/></svg></span>
+        </div>
+        <div class="map-content"><span class="map-label">후보 상권 · 예시</span><h3 id="map-title"></h3><p id="map-address"></p><p class="map-hours" id="map-hours"></p><a class="text-button" id="map-link" href="https://map.naver.com" target="_blank" rel="noopener">지도에서 주변 보기 <svg><use href="#arrow-up"/></svg></a></div>
+      </div>
+    </div>
+    <details class="concept-note"><summary>부스 설치와 운영 계획<svg><use href="#plus"/></svg></summary><p>사업화 단계에서 방음부스 업체에 설치를 문의하고 전용 코칭 단말을 탑재할 계획이에요<br>시범 부스에서 이용권 수요를 확인한 뒤 지역을 확대할 예정이에요<br><a href="https://muzone.co.kr/muzone-booth" target="_blank" rel="noopener">뮤존 방음부스 안내 ↗</a></p></details>
+  </section>
+
+  <section class="section updates-section shell" id="updates" aria-labelledby="updates-title">
+    <div class="heading"><div class="eyebrow"><span></span> 소식 · 문의</div><h2 id="updates-title">새 소식과 다음 연습</h2></div>
+    <div class="news-grid">
+      <div class="news"><h3>공지사항</h3>
+        <details><summary><span>코칭 체험을 열었어요</span><svg><use href="#plus"/></svg></summary><p>샘플이나 마이크 모드로 원하는 소절을 연습하고 전후 결과를 비교해요</p></details>
+        <details><summary><span>부스와 반주기 제작 계획</span><svg><use href="#plus"/></svg></summary><p>부스와 반주기는 제작 전이며 현재는 웹앱에서 코칭을 먼저 체험할 수 있어요</p></details>
+        <details><summary><span>마이크 권한과 연습 기록</span><svg><use href="#plus"/></svg></summary><p>마이크를 허용하면 이 브라우저에서 음높이를 계산하고 저장한 연습 기록도 이곳에서 확인할 수 있어요</p></details>
+      </div>
+      <div class="roadmap"><h3>향후 기능</h3><article><span class="tag">기획 중</span><h4>발표 리허설</h4><p>말하기 속도와 멈추는 구간을 확인하고 발표 시간을 조절하는 연습</p></article><article><span class="tag">기획 중</span><h4>아나운서 발음 연습</h4><p>짧은 뉴스 문장을 읽고 발음과 끊어 읽기를 점검하는 연습</p></article></div>
+    </div>
+    <div class="contact">
+      <div><h3>궁금한 점이 있나요?</h3><p>서비스 이용과 부스 설치에 대해 문의하거나 기능을 제안할 수 있어요</p></div><button class="btn btn-dark" id="open-contact" type="button">문의 작성 <svg><use href="#arrow-up"/></svg></button>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <div class="shell footer-inner"><div><a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span> 보이스랩</a><p>노래 코칭 웹앱 · AI·SW 전공 프로젝트</p></div><div><a href="#about">이용 방법</a><a href="#booth-connect">부스 연결</a><a href="#booths">부스 후보지</a><a href="#updates">소식 · 문의</a></div></div>
+</footer>
+<nav class="mobile-dock" aria-label="휴대폰 주 메뉴">
+  <a href="#top" data-section-link aria-current="location"><svg aria-hidden="true"><use href="#home"/></svg><span>홈</span></a>
+  <a href="#coach" data-section-link><svg aria-hidden="true"><use href="#mic"/></svg><span>연습실</span></a>
+  <a href="#growth" data-section-link><svg aria-hidden="true"><use href="#trend"/></svg><span>성장기록</span></a>
+  <a href="#community" data-section-link><svg aria-hidden="true"><use href="#chat"/></svg><span>커뮤니티</span></a>
+</nav>
+
+<dialog id="account-dialog" aria-labelledby="account-title"><div class="dialog-content">
+  <div class="dialog-top"><h2 id="account-title">보이스랩 계정</h2><form method="dialog"><button class="icon-button" aria-label="닫기">×</button></form></div>
+  <div id="account-sign-in">
+    <div class="login-providers" aria-label="로그인 계정 선택">
+      <button class="btn login-provider login-kakao" data-login-provider="kakao" type="button" disabled>카카오로 계속하기</button>
+      <button class="btn login-provider login-naver" data-login-provider="naver" type="button" disabled>네이버로 계속하기</button>
+      <button class="btn login-provider login-google" data-login-provider="google" type="button" disabled>Google로 계속하기</button>
+      <button class="btn login-provider login-account" data-login-provider="account" type="button" disabled>보이스랩 계정으로 계속하기</button>
+    </div>
+    <p class="login-note" id="account-provider-note">로그인 연결 상태를 확인하고 있어요</p>
+    <section id="own-account" hidden aria-label="보이스랩 회원가입과 로그인">
+      <button class="text-button" id="own-account-back" type="button">로그인 방식 다시 선택</button>
+      <div class="own-account-mode" role="group" aria-label="계정 이용 방식">
+        <button class="btn btn-outline" type="button" data-account-mode="register" aria-pressed="true">회원가입</button>
+        <button class="btn btn-outline" type="button" data-account-mode="login" aria-pressed="false">로그인</button>
+      </div>
+      <form class="member-form" id="own-account-form">
+        <label>이메일 또는 휴대폰 번호<input name="contact" autocomplete="username" placeholder="이메일 주소 또는 010 번호" maxlength="254" required></label>
+        <label id="own-account-name">닉네임<input name="name" autocomplete="nickname" minlength="2" maxlength="20" required></label>
+        <label id="own-account-code" hidden>인증 코드<input name="code" inputmode="numeric" autocomplete="one-time-code" minlength="4" maxlength="10" pattern="[0-9]{4,10}"></label>
+        <button class="btn btn-lime" type="submit">인증 코드 받기</button>
+        <button class="text-button" id="own-account-retry" type="button" hidden>인증 코드 다시 받기</button>
+      </form>
+    </section>
+    <details class="local-account" id="local-account" hidden>
+      <summary>이 기기에 저장한 닉네임으로 기록 열기</summary>
+      <form class="member-form" id="account-form">
+        <label>닉네임<input name="nickname" autocomplete="nickname" minlength="2" maxlength="20" required></label>
+        <button class="btn btn-outline" type="submit">내 연습 기록 열기</button>
+      </form>
+    </details>
+  </div>
+  <div class="account-detail" id="account-signed-in" hidden>
+    <p><strong id="profile-name"></strong> 님으로 로그인했어요</p>
+    <p class="login-note" id="profile-provider" hidden></p>
+    <button class="btn btn-outline" id="logout" type="button">로그아웃</button>
+  </div>
+  <p class="member-status" id="account-status" role="status"></p>
+  <a class="text-button" id="account-popup-back" href="?">보이스랩으로 돌아가기</a>
+</div></dialog>
+<dialog id="contact-dialog" aria-labelledby="contact-title"><div class="dialog-content">
+  <div class="dialog-top"><h2 id="contact-title">문의 작성</h2><form method="dialog"><button class="icon-button" aria-label="닫기">×</button></form></div>
+  <p>문의 내용을 이 기기에 저장하거나 복사할 수 있어요</p>
+  <form id="contact-form" class="contact-form"><label>문의 유형<select name="category"><option>서비스 이용</option><option>부스 설치</option><option>기능 제안</option><option>기타</option></select></label><label>제목<input name="subject" maxlength="80" required placeholder="문의 제목"></label><label>내용<textarea name="message" maxlength="1000" rows="5" required placeholder="문의 내용을 적어주세요"></textarea></label><div class="form-actions"><button class="btn btn-dark" type="submit">초안 저장</button><button class="btn btn-outline" id="copy-contact" type="button">내용 복사</button></div><p id="contact-status" role="status"></p></form>
+</div></dialog>
+<dialog id="breath-dialog" aria-labelledby="breath-title"><div class="dialog-content">
+  <div class="dialog-top"><h2 id="breath-title">호흡 시범</h2><form method="dialog"><button class="icon-button" aria-label="닫기">×</button></form></div>
+  <p>손을 옆구리에 가볍게 대고 편하게 숨을 들이쉰 뒤 ‘스—’ 소리를 일정하게 내보내요</p>
+  <div class="breath-demo"><div class="breath-circle" aria-hidden="true"></div><strong id="breath-state" role="status">준비</strong></div><button class="btn btn-dark" id="play-breath" type="button"><svg><use href="#play"/></svg> 시범 애니메이션 재생</button>
+</div></dialog>
+<dialog id="share-dialog" aria-labelledby="share-title"><div class="dialog-content">
+  <div class="dialog-top"><h2 id="share-title">연습 결과 공유</h2><form method="dialog"><button class="icon-button" aria-label="닫기">×</button></form></div>
+  <p id="share-description">공유 링크에서 연습한 곡의 소절과 전후 결과를 확인할 수 있어요</p><div id="qr-image" class="qr-image"></div><div class="form-actions"><label class="sr-only" for="share-url">공유 링크</label><input id="share-url" readonly><button class="btn btn-dark" id="copy-share" type="button">복사</button></div><p id="share-status" role="status"></p>
+</div></dialog>
+</body></html>
