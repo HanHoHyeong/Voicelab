@@ -664,7 +664,6 @@ const songLibrary=initSongLibrary((track,scroll)=>{
   }
   if (scroll) $(Number.isInteger(track.original)?'#reference-coach':'#mr-coach').scrollIntoView({behavior:'smooth',block:'start'});
 });
-$('#open-demo-song').addEventListener('click',()=>songLibrary.openDemo());
 const scoreboard = initScoreboard(startScorePractice);
 const booth = initBooth({
   copyText,

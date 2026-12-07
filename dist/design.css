@@ -90,33 +90,8 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
   pointer-events: none;
 }
 
-.home-access { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; align-items: end; margin-top: 19px; }
-.home-feature h2 { margin-bottom: 8px; font-size: 17px; letter-spacing: -.045em; }
-.hero-song {
-  display: grid;
-  grid-template-columns: auto minmax(0,1fr) auto;
-  align-items: center;
-  gap: 11px;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: linear-gradient(105deg,#26332b,#1a2424 75%);
-}
-.hero-song small { display: block; color: var(--muted); font-size: 13px; }
-.hero-song strong { display: block; font-size: 16px; letter-spacing: -.04em; overflow-wrap: anywhere; }
-.hero-song-icon, .hero-song-play {
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: #324431;
-  color: var(--lime);
-}
-.hero-song-play { width: 34px; height: 34px; border-radius: 50%; background: var(--lime); color: #182211; }
-.hero-song-play svg { width: 17px; height: 17px; fill: currentColor; }
-.hero-song:hover, .home-shortcuts a:hover { border-color: #78917b; background: #263830; }
-.home-shortcuts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.home-shortcuts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin-top: 19px; }
+.home-shortcuts a:hover { border-color: #78917b; background: #263830; }
 .home-shortcuts a {
   display: flex;
   min-width: 0;
@@ -317,7 +292,7 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
   .hero-studio { position: absolute; inset: 0; z-index: 0; }
   .hero-studio > img { object-position: 62% 35%; }
   .hero-studio::after { background: linear-gradient(180deg,#10161705 0%,#10161718 27%,#10161772 52%,#101617ed 75%,var(--bg) 99%); }
-  .home-access { grid-template-columns: minmax(0,1fr); gap: 10px; margin-top: 14px; }
+  .home-shortcuts { margin-top: 14px; }
   .home-shortcuts a { min-height: 55px; flex-direction: column; gap: 4px; }
   .home-shortcuts strong { font-size: 12px; }
   .practice-workspace, .member-layout { grid-template-columns: minmax(0,1fr); gap: 8px; }
