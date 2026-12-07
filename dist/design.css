@@ -261,6 +261,9 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
 .map-water { background: #283e40; }
 .map-park { background: #314433; }
 .map-road { background: #4a5148; border-color: #3d483f; }
+.locator-locate { width: 100%; min-height: 40px; margin-bottom: 9px; }
+.locator-status { margin: 0 0 9px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.locator-status:empty { display: none; }
 .map-content { background: #172021ee; border-color: var(--line); }
 .map-marker { background: var(--lime); color: #182211; border-color: #27352d; }
 .footer { margin-top: 67px; border-color: var(--line); color: var(--ink); background: #141d1e; }

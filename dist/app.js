@@ -4,7 +4,7 @@ import {
   exportPracticeRecords, makeId, mergePracticeRecords, practiceKey, practiceRecords,
   readLocal as read, readPracticeFile, storePracticeRecords, writeLocal as write,
 } from './practice-data.js';
-import { canSendBoothResult, initBooth, places, showQr } from './booth.js';
+import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261207-3';
 import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js';
 import { initStudio } from './studio.js';
 import { initSongLibrary } from './catalog.js';
@@ -529,37 +529,101 @@ $('#copy-share').addEventListener('click',async()=>{
   catch { $('#share-url').select();$('#share-status').textContent='선택된 주소를 직접 복사해 주세요'; }
 });
 
-let region='전체', selectedPlace=places[0].id;
-function renderPlaces(focus=false) {
-  const query=$('#booth-search').value.trim().toLowerCase();
-  const shown=places.filter(p=>(region==='전체'||p.region===region)&&[p.region,p.title,p.area].join(' ').toLowerCase().includes(query));
-  if(!shown.some(p=>p.id===selectedPlace)) selectedPlace=shown[0]?.id??'';
-  $('#location-results').innerHTML=shown.length?shown.map(p=>'<button class="location-entry" type="button" data-place="'+p.id+'" aria-pressed="'+(p.id===selectedPlace)+'">'+icon('pin')+'<span><strong>'+p.title+'</strong><small>'+p.area+'</small></span><span class="tag">예시</span></button>').join(''):'<p class="empty">검색 조건에 맞는 후보지가 없어요</p>';
-  const selected=shown.find(p=>p.id===selectedPlace);
-  $('#map-title').textContent=selected?.title??'후보지를 찾지 못했어요';
-  $('#map-address').textContent=selected?.area??'검색어나 지역을 바꿔 보세요';
-  $('#map-hours').textContent=selected?'설치 전 · 운영시간 미정':'';
-  const mapLink=$('#map-link');
-  mapLink.hidden=!selected;
-  const marker=$('.map-marker');
-  marker.hidden=!selected;
-  if(selected){
-    mapLink.href='https://map.naver.com/p/search/'+encodeURIComponent(selected.query);
-    marker.style.left=selected.x+'%';marker.style.top=selected.y+'%';
-  }
-  if(focus)$('[data-place="'+selectedPlace+'"]')?.focus({preventScroll:true});
+
+const locateBooths = $('#locate-booths');
+const locatorStatus = $('#locator-status');
+const distanceFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
+const foldPlace = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+let region = '전체';
+let selectedPlace = places[0]?.id ?? '';
+let boothDistances = new Map();
+
+function straightLineDistance(origin, place) {
+  const radians = Math.PI / 180;
+  const latDelta = (place.latitude - origin.latitude) * radians;
+  const lonDelta = (place.longitude - origin.longitude) * radians;
+  const a = Math.sin(latDelta / 2) ** 2
+    + Math.cos(origin.latitude * radians) * Math.cos(place.latitude * radians) * Math.sin(lonDelta / 2) ** 2;
+  const earthRadiusKm = 6371;
+  return 2 * earthRadiusKm * Math.asin(Math.sqrt(Math.min(1, a)));
 }
-$('#booth-search').addEventListener('input',()=>renderPlaces());
-$('#booths .filter-row').addEventListener('click',event=>{
-  const target=event.target.closest('[data-region]');
-  if(!target)return;
-  region=target.dataset.region;
-  $$('#booths [data-region]').forEach(element=>element.setAttribute('aria-pressed',String(element===target)));
+
+function renderPlaces(focus = false) {
+  const query = foldPlace($('#booth-search').value);
+  const shown = places.filter(place =>
+    (region === '전체' || place.region === region)
+    && foldPlace([place.region, place.title, place.area, place.query].join(' ')).includes(query)
+  );
+  if (boothDistances.size) shown.sort((a, b) => boothDistances.get(a.id) - boothDistances.get(b.id));
+  if (!shown.some(place => place.id === selectedPlace)) selectedPlace = shown[0]?.id ?? '';
+
+  $('#location-results').innerHTML = shown.length ? shown.map(place => {
+    const distance = boothDistances.get(place.id);
+    const label = distance === undefined ? '예시' : distanceFormat.format(distance) + ' km · 예시';
+    return '<button class="location-entry" type="button" data-place="'+place.id+'" aria-pressed="'+(place.id===selectedPlace)+'">'
+      + icon('pin') + '<span><strong>'+place.title+'</strong><small>'+place.area+'</small></span><span class="tag">'+label+'</span></button>';
+  }).join('') : '<p class="empty">검색 조건에 맞는 장소가 없어요</p>';
+
+  const selected = shown.find(place => place.id === selectedPlace);
+  const distance = boothDistances.get(selectedPlace);
+  $('#map-label').hidden = !selected;
+  $('#map-title').textContent = selected?.title ?? '검색 결과가 없어요';
+  $('#map-address').textContent = selected?.area ?? '검색어나 지역을 바꿔 보세요';
+  $('#map-distance').hidden = distance === undefined;
+  $('#map-distance').textContent = distance === undefined ? '' : '내 위치에서 직선거리 약 ' + distanceFormat.format(distance) + ' km';
+
+  const mapLink = $('#map-link');
+  const marker = $('#map-card .map-marker');
+  mapLink.hidden = !selected;
+  marker.hidden = !selected;
+  if (selected) {
+    mapLink.href = 'https://map.naver.com/p/search/' + encodeURIComponent(selected.query);
+    marker.style.left = selected.x + '%';
+    marker.style.top = selected.y + '%';
+  } else {
+    mapLink.removeAttribute('href');
+  }
+  if (focus) $('[data-place="'+selectedPlace+'"]')?.focus({ preventScroll:true });
+}
+
+locateBooths.addEventListener('click', () => {
+  const unavailable = '현재 위치를 확인할 수 없어요 지역이나 역 이름으로 찾아보세요';
+  if (!navigator.geolocation) {
+    locatorStatus.textContent = unavailable;
+    return;
+  }
+  locateBooths.disabled = true;
+  locatorStatus.textContent = '현재 위치를 확인하는 중이에요';
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    boothDistances = new Map(places.map(place => [place.id, straightLineDistance(coords, place)]));
+    selectedPlace = '';
+    renderPlaces();
+    locatorStatus.textContent = '현재 검색 결과를 직선거리 기준으로 정렬했어요';
+    locateBooths.disabled = false;
+  }, error => {
+    boothDistances.clear();
+    renderPlaces();
+    locatorStatus.textContent = error.code === 1
+      ? '위치 접근이 꺼져 있어요 지역이나 역 이름으로 찾아보세요'
+      : unavailable;
+    locateBooths.disabled = false;
+  }, { timeout:8000, maximumAge:60000 });
+});
+
+$('#booth-search').addEventListener('input', () => renderPlaces());
+$('#booths .filter-row').addEventListener('click', event => {
+  const target = event.target.closest('[data-region]');
+  if (!target) return;
+  region = target.dataset.region;
+  $('#booths [data-region]').forEach(element => element.setAttribute('aria-pressed', String(element === target)));
   renderPlaces();
 });
-$('#location-results').addEventListener('click',event=>{
-  const target=event.target.closest('[data-place]');
-  if(target){selectedPlace=target.dataset.place;renderPlaces(true);}
+$('#location-results').addEventListener('click', event => {
+  const target = event.target.closest('[data-place]');
+  if (target) {
+    selectedPlace = target.dataset.place;
+    renderPlaces(true);
+  }
 });
 
 const contactForm=$('#contact-form');

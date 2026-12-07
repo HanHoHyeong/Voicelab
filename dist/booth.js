@@ -2,11 +2,12 @@ import { songs } from './audio.js';
 import { makeId, mergePracticeRecords, normalizeRecord, readLocal, writeLocal } from './practice-data.js';
 import { activeProfile, openAccount } from './member.js';
 
+// Coordinates identify the stations used in the finder examples.
 export const places = [
-  {id:'hadan',region:'부산',title:'하단 · 동아대 상권',area:'부산 사하구 하단동 일대',query:'부산 사하구 하단역',x:54,y:24},
-  {id:'daeyeon',region:'부산',title:'경성대 · 부경대 상권',area:'부산 남구 대연동 일대',query:'경성대부경대역',x:63,y:31},
-  {id:'seomyeon',region:'부산',title:'서면 상권',area:'부산 부산진구 부전동 일대',query:'부산 사하구 서면역',x:43,y:22},
-  {id:'daehakro',region:'서울',title:'대학로 상권',area:'서울 종로구 혜화동 일대',query:'서울 혜화역',x:51,y:33},
+  {id:'hadan',region:'부산',title:'하단 · 동아대 상권',area:'부산 사하구 하단동 일대',query:'부산 사하구 하단역',latitude:35.10611,longitude:128.96667,x:54,y:24},
+  {id:'daeyeon',region:'부산',title:'경성대 · 부경대 상권',area:'부산 남구 대연동 일대',query:'경성대부경대역',latitude:35.13757,longitude:129.10055,x:63,y:31},
+  {id:'seomyeon',region:'부산',title:'서면 상권',area:'부산 부산진구 부전동 일대',query:'부산 부산진구 서면역',latitude:35.15778,longitude:129.05917,x:43,y:22},
+  {id:'daehakro',region:'서울',title:'대학로 상권',area:'서울 종로구 혜화동 일대',query:'서울 혜화역',latitude:37.58212,longitude:127.00193,x:51,y:33},
 ];
 const boothName = id => places.find(place => place.id === id)?.title;
 const pairingKey = 'voicelab.booth-pairing.';

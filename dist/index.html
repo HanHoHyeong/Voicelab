@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261207-2">
+  <link rel="stylesheet" href="./design.css?v=20261207-3">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261207-2"></script>
+  <script type="module" src="./app.js?v=20261207-3"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -342,11 +342,13 @@
   </section>
 
   <section class="section booth-section shell" id="booths" aria-labelledby="booth-title">
-    <div class="heading heading-row"><div><h2 id="booth-title">부스 설치 후보지</h2><p>발표에 사용하는 지역별 후보 상권을 둘러보세요</p></div><span class="tag"><span class="dot"></span> 설치 전</span></div>
+    <div class="heading"><h2 id="booth-title">내 주변 부스 찾기</h2><p>현재 운영 중인 보이스랩 부스가 없어요 아래 예시 장소로 찾기 기능을 체험할 수 있어요</p></div>
     <div class="locator">
       <div class="locator-sidebar">
-        <label class="sr-only" for="booth-search">지역 또는 상권 검색</label>
-        <div class="search-box"><svg><use href="#pin"/></svg><input id="booth-search" type="search" placeholder="지역 또는 상권 검색"></div>
+        <button class="btn btn-lime locator-locate" id="locate-booths" type="button"><svg aria-hidden="true"><use href="#pin"/></svg>내 위치로 찾기</button>
+        <p class="locator-status" id="locator-status" role="status"></p>
+        <label class="sr-only" for="booth-search">지역 또는 역 이름 검색</label>
+        <div class="search-box"><svg><use href="#pin"/></svg><input id="booth-search" type="search" placeholder="지역 또는 역 이름 검색"></div>
         <div class="filter-row" aria-label="지역 필터"><button class="chip" type="button" data-region="전체" aria-pressed="true">전체</button><button class="chip" type="button" data-region="부산" aria-pressed="false">부산</button><button class="chip" type="button" data-region="서울" aria-pressed="false">서울</button></div>
         <div class="location-results" id="location-results"></div>
       </div>
@@ -355,7 +357,7 @@
           <span class="map-water"></span><span class="map-park p1"></span><span class="map-park p2"></span><span class="map-road r1"></span><span class="map-road r2"></span><span class="map-road r3"></span><span class="map-road r4"></span><span class="map-road r5"></span><span class="map-road r6"></span>
           <span class="map-marker"><svg><use href="#pin"/></svg></span>
         </div>
-        <div class="map-content"><span class="map-label">후보 상권 · 예시</span><h3 id="map-title"></h3><p id="map-address"></p><p class="map-hours" id="map-hours"></p><a class="text-button" id="map-link" href="https://map.naver.com" target="_blank" rel="noopener">지도에서 주변 보기 <svg><use href="#arrow-up"/></svg></a></div>
+        <div class="map-content"><span class="map-label" id="map-label">찾기 예시</span><h3 id="map-title"></h3><p id="map-address"></p><p id="map-distance" hidden></p><a class="text-button" id="map-link" target="_blank" rel="noopener">네이버 지도에서 주변 보기 <svg><use href="#arrow-up"/></svg></a></div>
       </div>
     </div>
     <details class="concept-note"><summary>부스 설치와 운영 계획<svg><use href="#plus"/></svg></summary><p>사업화 단계에서 방음부스 업체에 설치를 문의하고 전용 코칭 단말을 탑재할 계획이에요<br>시범 부스에서 이용권 수요를 확인한 뒤 지역을 확대할 예정이에요<br><a href="https://muzone.co.kr/muzone-booth" target="_blank" rel="noopener">뮤존 방음부스 안내 ↗</a></p></details>
@@ -377,7 +379,7 @@
   </section>
 </main>
 <footer class="footer">
-  <div class="shell footer-inner"><div><a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span> 보이스랩</a><p>노래 코칭 웹앱 · AI·SW 전공 프로젝트</p></div><div><a href="#about">이용 방법</a><a href="#booth-connect">부스 연결</a><a href="#booths">부스 후보지</a><a href="#updates">소식 · 문의</a></div></div>
+  <div class="shell footer-inner"><div><a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span> 보이스랩</a><p>노래 코칭 웹앱 · AI·SW 전공 프로젝트</p></div><div><a href="#about">이용 방법</a><a href="#booth-connect">부스 연결</a><a href="#booths">내 주변 부스 찾기</a><a href="#updates">소식 · 문의</a></div></div>
 </footer>
 <nav class="mobile-dock" aria-label="휴대폰 주 메뉴">
   <a href="#top" data-section-link aria-current="location"><svg aria-hidden="true"><use href="#home"/></svg><span>홈</span></a>
