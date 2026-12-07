@@ -615,7 +615,7 @@ $('#booths .filter-row').addEventListener('click', event => {
   const target = event.target.closest('[data-region]');
   if (!target) return;
   region = target.dataset.region;
-  $('#booths [data-region]').forEach(element => element.setAttribute('aria-pressed', String(element === target)));
+  $$('#booths [data-region]').forEach(element => element.setAttribute('aria-pressed', String(element === target)));
   renderPlaces();
 });
 $('#location-results').addEventListener('click', event => {
