@@ -1,3 +1,4 @@
+import { demoSong } from './catalog.js';
 import { makeId, readLocal, writeLocal } from './practice-data.js';
 import { songs } from './audio.js';
 
@@ -12,15 +13,15 @@ const categories = ['연습 질문', '노래 추천', '연습 후기'];
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short' });
 const initialPosts = [
   {
-    id: 'example-humming', category: '연습 질문', author: '보이스랩', song: '첫빛',
-    title: '후렴 첫 음은 어떻게 맞추나요?',
-    body: '반주가 나오면 첫 음을 놓치는데 목표 음을 듣고 허밍하는 방법 외에 어떤 연습을 해 볼 수 있을까요?',
+    id: 'example-humming', category: '연습 질문', author: '보이스랩', song: demoSong.title,
+    title: '도입부 첫 음은 어떻게 맞추나요?',
+    body: '첫 소절이 들어오는 부분을 반복하고 허밍으로 첫 음을 맞춰 보세요 반주를 켰을 때 첫 음을 놓치는 분들은 어떤 방법으로 연습하시나요?',
     likes: [], comments: [],
   },
   {
-    id: 'example-soft-wave', category: '노래 추천', author: '보이스랩', song: '조용한 파도',
-    title: '숨이 끊기는 구간을 연습하기 좋은 곡',
-    body: '마무리 소절을 75% 속도로 먼저 듣고 원래 속도로 돌아와 같은 부분을 불러 보세요',
+    id: 'example-soft-wave', category: '노래 추천', author: '보이스랩', song: demoSong.title,
+    title: '후렴 고음과 끝부분 긴 음 연습',
+    body: '후렴은 고음 직전부터 짧게 반복하고 마무리는 끝 음이 얼마나 유지되는지 확인해 보세요 도움이 된 연습 구간을 공유해 주세요',
     likes: [], comments: [],
   },
 ];
@@ -39,7 +40,7 @@ function posts() {
   if (!saved) return structuredClone(initialPosts);
   return saved.map(post => {
     const example = initialPosts.find(item => item.id === post.id);
-    return example ? { ...post, title:example.title, body:example.body } : post;
+    return example ? { ...post, song:example.song, title:example.title, body:example.body } : post;
   });
 }
 const nicknameKey = value => value.normalize('NFKC').toLocaleLowerCase('ko-KR');
@@ -122,7 +123,7 @@ function initCommunity(onBrowse) {
   let view = 'posts';
   const songKey = title => title.normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase('ko-KR');
   function catalog() {
-    const titles = new Map(songs.map(track => [songKey(track.title),track.title]));
+    const titles = new Map([demoSong,...songs].map(track => [songKey(track.title),track.title]));
     for (const post of posts()) {
       if (post.song && !titles.has(songKey(post.song))) titles.set(songKey(post.song),post.song);
     }

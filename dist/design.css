@@ -198,6 +198,12 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
 .mr-options summary { min-height: 35px; color: var(--muted); font-size: 13px; }
 .mr-options[open] .mr-link-form { margin-bottom: 5px; }
 .mr-loop-form fieldset { border-color: var(--line); }
+.mr-example { grid-column: 1 / -1; padding: 13px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.mr-example h4 { margin-bottom: 9px; font-size: 15px; }
+.mr-example ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
+.mr-example li { padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
+.mr-example li strong { display: block; font-size: 13px; color: var(--pine); }
+.mr-example li p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
 .mr-action { grid-column: 1 / -1; text-align: center; }
 .mr-action .btn { width: 100%; min-height: 44px; }
 .mr-status, .mr-guide { color: var(--muted); }

@@ -151,6 +151,7 @@ export function initMrCoach() {
       search_query:[song.artist,song.title,'MR 반주'].filter(Boolean).join(' '),
     });
     external.textContent=video ? 'YouTube에서 열기' : 'YouTube에서 반주 찾기';
+    select('#mr-source').textContent=(video===song.video && song.videoSource) || 'YouTube';
     select('#mr-url').value=video ? watchUrl(video) : '';
     load.hidden=!video;
   }
@@ -329,6 +330,18 @@ export function initMrCoach() {
       const supplied=select('#mr-supplied');
       supplied.hidden=!track.suppliedVideo;
       if (track.suppliedVideo) supplied.href=watchUrl(track.suppliedVideo);
+      else supplied.removeAttribute('href');
+      const examples=track.coachingExamples ?? [];
+      select('#mr-coaching-example').hidden=examples.length===0;
+      select('#mr-example-steps').replaceChildren(...examples.map(({title,tip}) => {
+        const item=document.createElement('li');
+        const heading=document.createElement('strong');
+        const text=document.createElement('p');
+        heading.textContent=title;
+        text.textContent=tip;
+        item.append(heading,text);
+        return item;
+      }));
       showLink();
       options.open=!video;
       from.value='';

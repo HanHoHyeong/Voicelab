@@ -61,7 +61,7 @@
       <h2 id="demo-label">시연곡</h2>
       <a class="hero-song" href="#mr-coach" id="open-demo-song">
         <span class="hero-song-icon"><svg aria-hidden="true"><use href="#wave"/></svg></span>
-        <span><strong>헤어지자 말해요</strong><small>박재정</small></span>
+        <span><strong>행복하지 말아요</strong><small>MC THE MAX</small></span>
         <span class="hero-song-play"><svg aria-hidden="true"><use href="#play"/></svg><span class="sr-only">시연곡 연습하기</span></span>
       </a>
     </section>
@@ -88,7 +88,7 @@
       </div>
       <section class="mr-coach" id="mr-coach" aria-labelledby="mr-title" hidden>
         <header class="mr-header">
-          <div><p id="mr-artist" class="studio-meta"></p><h3 id="mr-title" tabindex="-1">헤어지자 말해요</h3></div>
+          <div><p id="mr-artist" class="studio-meta"></p><h3 id="mr-title" tabindex="-1">행복하지 말아요</h3></div>
         </header>
         <div class="mr-layout">
           <div class="mr-vocal">
@@ -103,7 +103,7 @@
           <div class="mr-music">
             <div class="mr-music-head">
               <span class="mr-music-icon"><svg aria-hidden="true"><use href="#headphones"/></svg></span>
-              <div><h4>반주</h4><small>YouTube</small></div>
+              <div><h4>반주</h4><small id="mr-source">YouTube</small></div>
               <button id="mr-load" type="button" class="btn btn-outline">반주 불러오기</button>
             </div>
             <div class="mr-player" id="mr-player"></div>
@@ -111,7 +111,7 @@
               <summary>반주 링크와 영상<svg aria-hidden="true"><use href="#plus"/></svg></summary>
               <div class="mr-links">
                 <a id="mr-external" class="btn btn-outline" target="_blank" rel="noopener">YouTube에서 열기</a>
-                <a id="mr-supplied" class="studio-link" target="_blank" rel="noopener" hidden>가사 영상</a>
+                <a id="mr-supplied" class="studio-link" target="_blank" rel="noopener" hidden>참고 가사 영상</a>
               </div>
               <form class="mr-link-form" id="mr-link-form">
                 <label for="mr-url">YouTube 반주 링크</label>
@@ -136,6 +136,10 @@
               </fieldset>
             </form>
           </div>
+          <section class="mr-example" id="mr-coaching-example" aria-labelledby="mr-example-title" hidden>
+            <h4 id="mr-example-title">한 소절 코칭 예시</h4>
+            <ol id="mr-example-steps"></ol>
+          </section>
           <div class="mr-action">
             <button class="btn btn-lime" type="button" id="mr-mic">마이크 분석 시작</button>
             <p class="mr-status" id="mr-mic-status" role="status">이어폰을 쓰고 내 목소리를 분석해 보세요</p>
@@ -274,7 +278,7 @@
       </aside>
     </div>
     <div class="member-panel scoreboard" id="community-scoreboard" hidden>
-      <p class="empty" id="scoreboard-empty">코칭을 지원하는 곡을 선택하면 점수를 비교할 수 있어요</p>
+      <p class="empty" id="scoreboard-empty">기준 멜로디로 채점할 수 있는 곡을 선택하면 점수를 비교할 수 있어요</p>
       <div class="score-controls" id="score-controls" hidden>
         <label>소절<select id="score-phrase"><option value="0">도입</option><option value="1" selected>후렴</option><option value="2">마무리</option></select></label>
         <label>키<select id="score-key"><option value="-12">−12</option><option value="-5">−5</option><option value="0" selected>기본</option><option value="3">+3</option></select></label>

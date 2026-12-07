@@ -1,12 +1,19 @@
 import { songs } from './audio.js';
 
 export const demoSong = {
-  id:'parc-jae-jung-lets-say-goodbye',
-  title:'헤어지자 말해요',
-  artist:'박재정',
-  aliases:['Parc Jae Jung','Let’s Say Goodbye','Lets Say Goodbye','83490'],
-  video:'hEQyYQUOBMU',
-  suppliedVideo:'SrQzxD8UFdM',
+  id:'mc-the-max-haengbokhaji-marayo',
+  title:'행복하지 말아요',
+  artist:'MC THE MAX',
+  artistAliases:['M.C the MAX!','엠씨더맥스'],
+  aliases:['45046'],
+  video:'zGoP2GQor3k',
+  videoSource:'금영 노래방 · 45046',
+  suppliedVideo:'J0TwJpMmbwc',
+  coachingExamples:[
+    {title:'도입 · 첫 음 잡기', tip:'첫 소절이 들어오는 부분을 반복하고 작은 소리로 허밍해 보세요 음정 그래프에서 첫 음이 안정되는 지점을 확인해요'},
+    {title:'후렴 · 고음 연결', tip:'높아지기 직전 음부터 고음까지 짧게 반복해 보세요 한 번에 세게 밀어 올리기보다 앞 음에서 부드럽게 연결해요'},
+    {title:'마무리 · 긴 음 유지', tip:'끝부분의 긴 음을 반복하며 음량을 자연스럽게 줄여 보세요 음정 그래프와 최장 지속 시간으로 두 번의 연습을 비교해요'},
+  ],
 };
 
 const catalog = [demoSong,...songs.map((song,original) => ({
@@ -19,9 +26,9 @@ let searchSequence = 0;
 export function findBuiltInSongs(query) {
   const words = query.trim().split(/\s+/).map(fold).filter(Boolean);
   return catalog.filter(song => {
-    const names = fold([song.title,song.artist,...(song.aliases ?? [])].join(' '));
-    const artistFirst = fold(song.artist+song.title);
-    return words.every(word => names.includes(word) || artistFirst.includes(word));
+    const names = fold([song.title,song.artist,...(song.artistAliases ?? []),...(song.aliases ?? [])].join(' '));
+    const artistFirst = [song.artist,...(song.artistAliases ?? [])].map(artist => fold(artist+song.title));
+    return words.every(word => names.includes(word) || artistFirst.some(name => name.includes(word)));
   });
 }
 
@@ -121,7 +128,9 @@ export function initSongLibrary(onSelect) {
       }
       const found = await cache.get(query);
       if (id!==searchId) return;
-      const seen = new Set(local.map(song => fold(song.title+song.artist)));
+      const seen = new Set(local.flatMap(song =>
+        [song.artist,...(song.artistAliases ?? [])].map(artist => fold(song.title+artist))
+      ));
       const all = [...local,...found.filter(song => {
         const key = fold(song.title+song.artist);
         if (seen.has(key)) return false;
