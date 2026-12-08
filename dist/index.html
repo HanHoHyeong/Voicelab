@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261208-3">
+  <link rel="stylesheet" href="./design.css?v=20261208-4">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261208-3"></script>
+  <script type="module" src="./app.js?v=20261208-4"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -251,7 +251,7 @@
   </section>
 
   <section class="section member-section shell" id="community" data-page aria-labelledby="community-title" hidden>
-    <div class="heading"><h2 id="community-title" tabindex="-1">노래 커뮤니티</h2><p>곡별 게시글을 보거나 같은 조건으로 점수를 비교하고 대결해요</p></div>
+    <div class="heading"><h2 id="community-title" tabindex="-1">노래 커뮤니티</h2><p>곡을 선택해 코칭 후기와 별점을 보거나 점수를 비교해요</p></div>
     <div class="member-panel song-browser">
       <form id="community-search-form" class="song-search">
         <label for="community-song-search">노래 제목</label>
@@ -267,6 +267,33 @@
         </div>
       </div>
     </div>
+    <section class="member-layout coaching-reviews" id="coaching-reviews" aria-labelledby="coaching-reviews-title" hidden>
+      <div class="member-panel">
+        <h3 id="coaching-reviews-title">코칭 후기</h3>
+        <p id="review-summary" class="review-summary"></p>
+        <p class="review-note">이 브라우저에 저장된 별점과 후기예요</p>
+        <ul id="review-list" class="review-list" aria-label="코칭 후기 목록"></ul>
+        <p class="empty" id="review-empty">첫 평가를 남겨 보세요</p>
+      </div>
+      <div class="member-panel">
+        <h3>코칭 평가 남기기</h3>
+        <form class="member-form" id="review-form">
+          <fieldset class="review-rating">
+            <legend>코칭 별점</legend>
+            <div class="review-star-picker">
+            <label class="review-star"><input type="radio" name="rating" value="1" aria-label="1점" required><span aria-hidden="true"></span></label>
+            <label class="review-star"><input type="radio" name="rating" value="2" aria-label="2점"><span aria-hidden="true"></span></label>
+            <label class="review-star"><input type="radio" name="rating" value="3" aria-label="3점"><span aria-hidden="true"></span></label>
+            <label class="review-star"><input type="radio" name="rating" value="4" aria-label="4점"><span aria-hidden="true"></span></label>
+            <label class="review-star"><input type="radio" name="rating" value="5" aria-label="5점"><span aria-hidden="true"></span></label>
+            </div>
+          </fieldset>
+          <label>후기 내용 (선택)<textarea name="body" rows="3" maxlength="600" placeholder="코칭에서 도움 된 점이나 아쉬운 점을 적어 보세요"></textarea></label>
+          <button class="btn btn-dark" id="review-submit" type="submit">평가 등록</button>
+        </form>
+        <p class="member-status" id="review-status" role="status"></p>
+      </div>
+    </section>
     <div class="member-layout" id="community-posts">
       <div class="member-panel">
         <div class="filter-row community-filters" id="community-filters" aria-label="게시글 분류">

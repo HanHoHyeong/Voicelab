@@ -9,6 +9,7 @@ import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js';
 import { initStudio } from './studio.js';
 import { initSongLibrary } from './catalog.js';
 import { initMrCoach } from './mr-coach.js?v=20261208-1';
+import { initCoachingReviews } from './coaching-reviews.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -767,6 +768,7 @@ const booth = initBooth({
   onImport() { showHistory(); updateHistoryCount(); scoreboard.refresh(); },
   onTerminalChange() { if (state.stage===3) render(); },
 });
+const coachingReviews = initCoachingReviews(activeProfile);
 initMember(previousProfile=>{
   historyGroup = 'all';
   syncForm.reset();
@@ -780,7 +782,10 @@ initMember(previousProfile=>{
   showHistory();
   updateHistoryCount();
   booth.refresh();
-},scoreboard.update);
+},(title,view)=>{
+  coachingReviews.show(title,view === 'posts');
+  scoreboard.update(title,view);
+});
 showHistory();
 const loaded=sharedRecord();
 if(loaded)applyRecord(loaded);else songLibrary.openDemo();
