@@ -318,6 +318,16 @@ export function initMrCoach() {
   window.addEventListener('pagehide',() => { stopVoice(); stopLoop(); });
 
   return {
+    suspend() {
+      if (player || load.disabled) {
+        releasePlayer();
+        playerStatus.textContent = '';
+      }
+      if (capture) {
+        stopVoice();
+        micStatus.textContent = '마이크 분석을 종료했어요';
+      }
+    },
     show(track) {
       if (song?.id===track.id && !container.hidden) return;
       song=track;

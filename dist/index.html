@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261207-3">
+  <link rel="stylesheet" href="./design.css?v=20261208-1">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261207-4"></script>
+  <script type="module" src="./app.js?v=20261208-1"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -34,36 +34,37 @@
   <symbol id="chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3zM7 9h9m-9 4h6"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></symbol>
 </svg>
-<div id="top" aria-hidden="true"></div>
 <header class="header">
   <nav class="nav shell" aria-label="주 메뉴">
     <a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span><span>보이스랩</span></a>
     <button class="menu-btn icon-button" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="메뉴 열기"><svg><use href="#menu"/></svg></button>
     <div class="nav-links" id="nav-links">
-      <a href="#coach" data-section-link>연습실</a><a href="#growth" data-section-link>성장기록</a><a href="#community" data-section-link>커뮤니티</a><a href="#about" data-section-link>이용 방법</a><a href="#booth-connect" data-section-link>부스 연결</a>
+      <a href="#top" data-section-link aria-current="page">홈</a><a href="#coach" data-section-link>연습실</a><a href="#growth" data-section-link>성장기록</a><a href="#community" data-section-link>커뮤니티</a><a href="#about" data-section-link>이용 방법</a><a href="#booth-connect" data-section-link>부스 연결</a>
     </div>
     <button class="btn btn-dark nav-cta" id="account-button" data-account-open type="button" aria-label="로그인 새 창 열기">로그인</button>
   </nav>
 </header>
-<main id="main">
-  <section class="hero shell" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <h1 id="hero-title">한 소절씩<br>노래가 <em>달라져요</em></h1>
-      <p>내 목소리를 듣고 아쉬운 소절을 다시 불러요</p>
-      <div class="hero-actions"><a class="btn btn-lime" href="#coach"><svg aria-hidden="true"><use href="#play"/></svg> 연습 시작하기</a></div>
-    </div>
-    <div class="hero-studio">
-      <img src="./assets/vocal-studio.jpg" alt="녹음실에서 헤드폰을 쓰고 노래하는 모습" width="1440" height="1080" fetchpriority="high">
-    </div>
-  </section>
-  <nav class="home-shortcuts shell" aria-label="보이스랩 바로가기">
-    <a href="#coach"><svg aria-hidden="true"><use href="#search"/></svg><strong>곡 찾기</strong></a>
-    <a href="#growth"><svg aria-hidden="true"><use href="#trend"/></svg><strong>성장기록</strong></a>
-    <a href="#community"><svg aria-hidden="true"><use href="#chat"/></svg><strong>커뮤니티</strong></a>
-  </nav>
+<main id="main" tabindex="-1">
+  <div id="top" data-page aria-labelledby="hero-title">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title" tabindex="-1">한 소절씩<br>노래가 <em>달라져요</em></h1>
+        <p>내 목소리를 듣고 아쉬운 소절을 다시 불러요</p>
+        <div class="hero-actions"><a class="btn btn-lime" href="#coach"><svg aria-hidden="true"><use href="#play"/></svg> 연습 시작하기</a></div>
+      </div>
+      <div class="hero-studio">
+        <img src="./assets/vocal-studio.jpg" alt="녹음실에서 헤드폰을 쓰고 노래하는 모습" width="1440" height="1080" fetchpriority="high">
+      </div>
+    </section>
+    <nav class="home-shortcuts shell" aria-label="보이스랩 바로가기">
+      <a href="#coach"><svg aria-hidden="true"><use href="#search"/></svg><strong>곡 찾기</strong></a>
+      <a href="#growth"><svg aria-hidden="true"><use href="#trend"/></svg><strong>성장기록</strong></a>
+      <a href="#community"><svg aria-hidden="true"><use href="#chat"/></svg><strong>커뮤니티</strong></a>
+    </nav>
+  </div>
 
-  <section class="section coach-section shell" id="coach" aria-labelledby="coach-title">
-    <div class="heading"><h2 id="coach-title">노래 연습실</h2><p>부르고 싶은 곡을 찾아 반주에 맞춰 연습해 보세요</p></div>
+  <section class="section coach-section shell" id="coach" data-page aria-labelledby="coach-title" hidden>
+    <div class="heading"><h2 id="coach-title" tabindex="-1">노래 연습실</h2><p>부르고 싶은 곡을 찾아 반주에 맞춰 연습해 보세요</p></div>
     <div class="practice-workspace">
       <div class="song-library">
         <form class="song-library-search" id="song-library-form">
@@ -199,7 +200,7 @@
     </div>
   </section>
 
-  <section class="section member-section shell" id="growth" aria-labelledby="growth-title">
+  <section class="section member-section shell" id="growth" data-page aria-labelledby="growth-title" hidden>
     <div class="heading"><h2 id="growth-title" tabindex="-1">내 성장기록</h2><p id="growth-intro">연습을 저장하고 같은 소절에서 달라진 음정을 확인해요</p></div>
     <div class="member-layout">
       <div class="member-panel">
@@ -227,8 +228,8 @@
     </div>
   </section>
 
-  <section class="section member-section shell" id="community" aria-labelledby="community-title">
-    <div class="heading"><h2 id="community-title">노래 커뮤니티</h2><p>곡별 게시글을 보거나 같은 조건으로 점수를 비교하고 대결해요</p></div>
+  <section class="section member-section shell" id="community" data-page aria-labelledby="community-title" hidden>
+    <div class="heading"><h2 id="community-title" tabindex="-1">노래 커뮤니티</h2><p>곡별 게시글을 보거나 같은 조건으로 점수를 비교하고 대결해요</p></div>
     <div class="member-panel song-browser">
       <form id="community-search-form" class="song-search">
         <label for="community-song-search">노래 제목</label>
@@ -290,8 +291,8 @@
     </div>
   </section>
 
-  <section class="section about-section shell" id="about" aria-labelledby="about-title">
-    <div class="heading"><h2 id="about-title">한 곡을 깊게 연습하는 방법</h2></div>
+  <section class="section about-section shell" id="about" data-page aria-labelledby="about-title" hidden>
+    <div class="heading"><h2 id="about-title" tabindex="-1">한 곡을 깊게 연습하는 방법</h2></div>
     <div class="method-grid">
       <article class="method"><span class="method-icon"><svg><use href="#mic"/></svg></span><h3>부르고 분석하기</h3><p>연습 반주에 맞춰 부르면 음정과 박자를 분석하고 점수와 음 유지 시간을 보여줘요</p></article>
       <article class="method"><span class="method-icon"><svg><use href="#headphones"/></svg></span><h3>소절 골라 따라 부르기</h3><p>추천 소절이나 원하는 소절을 골라 천천히 반복해서 듣고 따라 불러요</p></article>
@@ -300,8 +301,8 @@
     <details class="concept-note"><summary>채점은 어떤 곡에서 할 수 있나요?<svg><use href="#plus"/></svg></summary><p>기준 멜로디가 있는 보이스랩 창작 연습곡에서 음정과 박자를 채점해요<br>검색으로 찾은 곡은 마이크로 내 음높이와 음 유지 시간을 확인할 수 있어요</p></details>
   </section>
 
-  <section class="section member-section shell" id="booth-connect" aria-labelledby="booth-connect-title">
-    <div class="heading"><h2 id="booth-connect-title" tabindex="-1">부스 연결 시연</h2><p>웹앱에서 연결 QR을 만들고 연습 결과를 성장기록으로 가져오는 과정을 체험해요</p></div>
+  <section class="section member-section shell" id="booth-connect" data-page aria-labelledby="booth-connect-title" hidden>
+    <div class="heading heading-row"><div><h2 id="booth-connect-title" tabindex="-1">부스 연결 시연</h2><p>웹앱에서 연결 QR을 만들고 연습 결과를 성장기록으로 가져오는 과정을 체험해요</p></div><a class="text-button" href="#booths">내 주변 부스 찾기</a></div>
     <div class="member-layout booth-connect-layout">
       <article class="member-panel booth-app" id="booth-app">
         <div class="booth-app-head"><span class="method-icon"><svg aria-hidden="true"><use href="#pin"/></svg></span><h3>내 부스 연결</h3></div>
@@ -341,8 +342,8 @@
     </div>
   </section>
 
-  <section class="section booth-section shell" id="booths" aria-labelledby="booth-title">
-    <div class="heading"><h2 id="booth-title">내 주변 부스 찾기</h2><p>현재 운영 중인 보이스랩 부스가 없어요 아래 예시 장소로 찾기 기능을 체험할 수 있어요</p></div>
+  <section class="section booth-section shell" id="booths" data-page aria-labelledby="booth-title" hidden>
+    <div class="heading"><h2 id="booth-title" tabindex="-1">내 주변 부스 찾기</h2><p>현재 운영 중인 보이스랩 부스가 없어요 아래 예시 장소로 찾기 기능을 체험할 수 있어요</p></div>
     <div class="locator">
       <div class="locator-sidebar">
         <button class="btn btn-lime locator-locate" id="locate-booths" type="button"><svg aria-hidden="true"><use href="#pin"/></svg>내 위치로 찾기</button>
@@ -363,8 +364,8 @@
     <details class="concept-note"><summary>부스 설치와 운영 계획<svg><use href="#plus"/></svg></summary><p>사업화 단계에서 방음부스 업체에 설치를 문의하고 전용 코칭 단말을 탑재할 계획이에요<br>시범 부스에서 이용권 수요를 확인한 뒤 지역을 확대할 예정이에요<br><a href="https://muzone.co.kr/muzone-booth" target="_blank" rel="noopener">뮤존 방음부스 안내 ↗</a></p></details>
   </section>
 
-  <section class="section updates-section shell" id="updates" aria-labelledby="updates-title">
-    <div class="heading"><div class="eyebrow"><span></span> 소식 · 문의</div><h2 id="updates-title">새 소식과 다음 연습</h2></div>
+  <section class="section updates-section shell" id="updates" data-page aria-labelledby="updates-title" hidden>
+    <div class="heading"><div class="eyebrow"><span></span> 소식 · 문의</div><h2 id="updates-title" tabindex="-1">새 소식과 다음 연습</h2></div>
     <div class="news-grid">
       <div class="news"><h3>공지사항</h3>
         <details><summary><span>코칭 체험을 열었어요</span><svg><use href="#plus"/></svg></summary><p>샘플이나 마이크 모드로 원하는 소절을 연습하고 전후 결과를 비교해요</p></details>
@@ -382,7 +383,7 @@
   <div class="shell footer-inner"><div><a class="brand" href="#top"><span class="brand-mark"><img class="brand-icon" src="./assets/app-icon-192.png" alt="" width="35" height="35"></span> 보이스랩</a><p>노래 코칭 웹앱 · AI·SW 전공 프로젝트</p></div><div><a href="#about">이용 방법</a><a href="#booth-connect">부스 연결</a><a href="#booths">내 주변 부스 찾기</a><a href="#updates">소식 · 문의</a></div></div>
 </footer>
 <nav class="mobile-dock" aria-label="휴대폰 주 메뉴">
-  <a href="#top" data-section-link aria-current="location"><svg aria-hidden="true"><use href="#home"/></svg><span>홈</span></a>
+  <a href="#top" data-section-link aria-current="page"><svg aria-hidden="true"><use href="#home"/></svg><span>홈</span></a>
   <a href="#coach" data-section-link><svg aria-hidden="true"><use href="#mic"/></svg><span>연습실</span></a>
   <a href="#growth" data-section-link><svg aria-hidden="true"><use href="#trend"/></svg><span>성장기록</span></a>
   <a href="#community" data-section-link><svg aria-hidden="true"><use href="#chat"/></svg><span>커뮤니티</span></a>

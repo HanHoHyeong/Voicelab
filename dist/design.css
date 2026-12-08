@@ -33,7 +33,7 @@ body { line-height: 1.55; }
 .nav-links { justify-self: center; gap: clamp(12px,2.3vw,30px); color: var(--muted); }
 .nav-links a { padding: 9px 8px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
 .nav-links a:hover, .text-button:hover, .studio-link:hover { color: var(--lime); }
-.nav-links a[aria-current="location"] { color: var(--lime); background: #25342b; }
+.nav-links a[aria-current="page"] { color: var(--lime); background: #25342b; }
 .nav-cta { min-height: 39px; }
 .btn { border-radius: 10px; }
 .btn-lime { background: var(--lime); color: #182211; }
@@ -270,6 +270,7 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
 .footer .footer-inner { padding-block: 27px; gap: 20px; }
 .footer .footer-inner p, .footer .footer-inner a:not(.brand) { color: var(--muted); }
 .mobile-dock { display: none; }
+#main > section[data-page] { padding-top: clamp(28px,4vw,48px); }
 
 @media (max-width: 1030px) {
   .practice-workspace { grid-template-columns: minmax(208px,.7fr) minmax(0,1.9fr); }
@@ -307,7 +308,6 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
   .mr-layout { gap: 10px; }
   .mr-header .studio-meta { color: var(--muted); }
   .heading p { font-size: 14px; }
-  .coach-section, .member-section, .section.about-section, .section.booth-section, .section.updates-section { padding-top: 45px; }
   .footer { margin-top: 45px; }
   .mobile-dock {
     position: fixed;
@@ -334,6 +334,6 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
     font-weight: 750;
   }
   .mobile-dock svg { width: 18px; height: 18px; }
-  .mobile-dock a[aria-current="location"] { color: var(--lime); background: #25342b; }
+  .mobile-dock a[aria-current="page"] { color: var(--lime); background: #25342b; }
 }
 

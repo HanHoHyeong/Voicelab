@@ -8,7 +8,7 @@ import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=2026
 import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js';
 import { initStudio } from './studio.js';
 import { initSongLibrary } from './catalog.js';
-import { initMrCoach } from './mr-coach.js';
+import { initMrCoach } from './mr-coach.js?v=20261208-1';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -259,7 +259,10 @@ async function onAction(action) {
     if (!url) return signal('부스 연결 QR을 새로 만든 뒤 결과를 전송해 주세요',true);
     return openShare(url,'부스 결과 QR','연결한 휴대폰 카메라로 QR을 열어 성장기록에 저장하세요');
   }
-  if (action==='duel-result') return scoreboard.showDuel(state.duelResult);
+  if (action==='duel-result') {
+    navigateTo('community');
+    return scoreboard.showDuel(state.duelResult);
+  }
   if (action==='history') return openHistory();
 }
 $('#stage-content').addEventListener('click',event=>{
@@ -319,6 +322,7 @@ function updateHistoryCount(){
 }
 function applyRecord(record,step=3) {
   if (state.busy) return;
+  if (currentPage !== 'coach') navigateTo('coach');
   showOriginal(record.song);
   Object.assign(state,{song:record.song,shift:record.shift,phrase:record.phrase,mode:record.mode,metrics:record.metrics,
     savedId:record.id||null,recordedAt:record.date??null,recordId:null,duelId:null,duelResult:null,before:[],after:[],entry:'phrase'});
@@ -330,6 +334,7 @@ function startScorePractice(condition,duelId=null) {
     $('#scoreboard-status').textContent='진행 중인 코칭을 마치면 이 조건으로 연습할 수 있어요';
     return;
   }
+  if (currentPage !== 'coach') navigateTo('coach');
   showOriginal(condition.song);
   resetCoach();
   Object.assign(state,condition,{entry:'phrase',duelId});
@@ -355,8 +360,7 @@ function historyTime(value) {
 }
 function openHistory() {
   if(state.busy)return;
-  $('#growth-title').focus({preventScroll:true});
-  $('#growth').scrollIntoView({behavior:'smooth'});
+  navigateTo('growth');
 }
 function trendMarkup(records) {
   const points = records.filter(r=>Number.isFinite(r.metrics.after.error)).slice(0,8).reverse();
@@ -667,35 +671,62 @@ function toggleMenu(open) {
 menu.addEventListener('click',()=>toggleMenu(menu.getAttribute('aria-expanded')==='false'));
 $('#nav-links').addEventListener('click',event=>{if(event.target.closest('a'))toggleMenu(false);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){toggleMenu(false);menu.focus();}});
-window.addEventListener('hashchange',()=>{const record=sharedRecord();if(record)applyRecord(record);});
-const sectionLinks=$$('[data-section-link]');
-const sectionTargets=[...new Set(sectionLinks.map(link=>link.hash))]
-  .map(hash=>[hash,$(hash)]);
-function updateNavigation() {
-  let current='#top', nearest=-Infinity;
-  for (const [hash,target] of sectionTargets) {
-    const top=target.getBoundingClientRect().top;
-    if (top<=140 && top>nearest) {
-      current=hash;
-      nearest=top;
-    }
-  }
-  for (const link of sectionLinks) {
-    if (link.hash===current) link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-  }
+const pages = new Map($$('#main > [data-page]').map(page => [page.id,page]));
+const sectionLinks = $$('[data-section-link]');
+const siteTitle = document.title;
+let currentPage = '';
+
+function pageForHash(hash) {
+  const id = hash.slice(1);
+  if (pages.has(id)) return id;
+  if (hash.startsWith('#result=') || ['#mr-coach','#reference-coach'].includes(hash)) return 'coach';
+  if (/^#booth(?:-result)?=/.test(hash)) return 'booth-connect';
+  return 'top';
 }
-let navigationFrame=0;
-window.addEventListener('scroll',()=>{
-  if (navigationFrame) return;
-  navigationFrame=requestAnimationFrame(()=>{
-    navigationFrame=0;
-    updateNavigation();
-  });
-},{passive:true});
-window.addEventListener('resize',updateNavigation);
-window.addEventListener('hashchange',updateNavigation);
-updateNavigation();
+
+function showPage(hash, focus = false) {
+  const id = pageForHash(hash);
+  const page = pages.get(id);
+  const heading = document.getElementById(page.getAttribute('aria-labelledby'));
+  if (id !== currentPage) {
+    if (currentPage === 'coach') mrCoach.suspend();
+    currentPage = id;
+    for (const [key,view] of pages) view.hidden = key !== id;
+    for (const link of sectionLinks) {
+      if (link.hash === '#' + id) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    document.title = id === 'top' ? siteTitle : heading.textContent.trim() + ' | 보이스랩';
+  }
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if (focus) heading.focus({preventScroll:true});
+}
+
+function navigateTo(id) {
+  const hash = '#' + id;
+  if (location.hash !== hash && (id !== 'top' || location.hash)) history.pushState(null,'',hash);
+  showPage(hash,true);
+}
+
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || link.target || link.hasAttribute('download')) return;
+  const id = link.hash.slice(1);
+  if (id === 'main') {
+    event.preventDefault();
+    $('#main').focus();
+  } else if (pages.has(id)) {
+    event.preventDefault();
+    navigateTo(id);
+  }
+});
+window.addEventListener('hashchange', () => {
+  showPage(location.hash,true);
+  const record = sharedRecord();
+  if (record) applyRecord(record);
+});
+showPage(location.hash);
 renderPlaces();
 const studio = initStudio({
   profile:activeProfile,
