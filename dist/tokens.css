@@ -1,8 +1,8 @@
 /*
  * 보이스랩 공통 디자인 토큰 (2026-12-08)
  *
- * 메인 사이트(dist/)와 노래 화면(sing/)이 함께 읽는 파일이다. 메인 사이트는 dist/index.html이,
- * 노래 화면은 sing/src/styles/tokens.css가 불러온다. 견본 페이지 docs/design/specimen.html도 이 파일로 그린다.
+ * 메인 사이트(dist/)와 노래 화면(sing/)이 함께 읽는 파일이다. 노래 화면은 sing/src/styles/tokens.css가 불러오고,
+ * 메인 사이트는 새 디자인을 옮길 때 dist/index.html에서 불러온다. 견본 페이지 docs/design/specimen.html도 이 파일로 그린다.
  * 값이 정해진 과정과 확정 여부는 docs/design/DESIGN.md 4절에 있다.
  * 값은 10차·11차 시안에 실제로 그려진 것을 옮겼다. 시안끼리 달랐던 값은 DESIGN.md 4절의 "시안끼리 다른 값"에 적고 한쪽을 골랐다(제안).
  *
