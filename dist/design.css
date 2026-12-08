@@ -90,7 +90,7 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
   pointer-events: none;
 }
 
-.home-shortcuts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin-top: 19px; }
+.home-shortcuts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin-top: 19px; }
 .home-shortcuts a:hover { border-color: #78917b; background: #263830; }
 .home-shortcuts a {
   display: flex;
@@ -296,7 +296,7 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
   .hero-studio { position: absolute; inset: 0; z-index: 0; }
   .hero-studio > img { object-position: 62% 35%; }
   .hero-studio::after { background: linear-gradient(180deg,#10161705 0%,#10161718 27%,#10161772 52%,#101617ed 75%,var(--bg) 99%); }
-  .home-shortcuts { margin-top: 14px; }
+  .home-shortcuts { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 14px; }
   .home-shortcuts a { min-height: 55px; flex-direction: column; gap: 4px; }
   .home-shortcuts strong { font-size: 12px; }
   .practice-workspace, .member-layout { grid-template-columns: minmax(0,1fr); gap: 8px; }
