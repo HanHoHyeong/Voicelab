@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261208-2">
+  <link rel="stylesheet" href="./design.css?v=20261208-3">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261208-1"></script>
+  <script type="module" src="./app.js?v=20261208-3"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -60,8 +60,29 @@
       <a href="#coach"><svg aria-hidden="true"><use href="#search"/></svg><strong>곡 찾기</strong></a>
       <a href="#growth"><svg aria-hidden="true"><use href="#trend"/></svg><strong>성장기록</strong></a>
       <a href="#community"><svg aria-hidden="true"><use href="#chat"/></svg><strong>커뮤니티</strong></a>
-      <a href="#booths"><svg aria-hidden="true"><use href="#pin"/></svg><strong>내 주변 부스 찾기</strong></a>
     </nav>
+
+    <section class="section booth-section shell" id="booths" aria-labelledby="booth-title">
+      <div class="heading"><h2 id="booth-title" tabindex="-1">내 주변 부스 찾기</h2><p>현재 운영 중인 보이스랩 부스가 없어요 아래 예시 장소로 찾기 기능을 체험할 수 있어요</p></div>
+      <div class="locator">
+        <div class="locator-sidebar">
+          <button class="btn btn-lime locator-locate" id="locate-booths" type="button"><svg aria-hidden="true"><use href="#pin"/></svg>내 위치로 찾기</button>
+          <p class="locator-status" id="locator-status" role="status"></p>
+          <label class="sr-only" for="booth-search">지역 또는 역 이름 검색</label>
+          <div class="search-box"><svg><use href="#pin"/></svg><input id="booth-search" type="search" placeholder="지역 또는 역 이름 검색"></div>
+          <div class="filter-row" aria-label="지역 필터"><button class="chip" type="button" data-region="전체" aria-pressed="true">전체</button><button class="chip" type="button" data-region="부산" aria-pressed="false">부산</button><button class="chip" type="button" data-region="서울" aria-pressed="false">서울</button></div>
+          <div class="location-results" id="location-results"></div>
+        </div>
+        <div class="map-card" id="map-card">
+          <div class="map-visual" aria-hidden="true">
+            <span class="map-water"></span><span class="map-park p1"></span><span class="map-park p2"></span><span class="map-road r1"></span><span class="map-road r2"></span><span class="map-road r3"></span><span class="map-road r4"></span><span class="map-road r5"></span><span class="map-road r6"></span>
+            <span class="map-marker"><svg><use href="#pin"/></svg></span>
+          </div>
+          <div class="map-content"><span class="map-label" id="map-label">찾기 예시</span><h3 id="map-title"></h3><p id="map-address"></p><p id="map-distance" hidden></p><a class="text-button" id="map-link" target="_blank" rel="noopener">네이버 지도에서 주변 보기 <svg><use href="#arrow-up"/></svg></a></div>
+        </div>
+      </div>
+      <details class="concept-note"><summary>부스 설치와 운영 계획<svg><use href="#plus"/></svg></summary><p>사업화 단계에서 방음부스 업체에 설치를 문의하고 전용 코칭 단말을 탑재할 계획이에요<br>시범 부스에서 이용권 수요를 확인한 뒤 지역을 확대할 예정이에요<br><a href="https://muzone.co.kr/muzone-booth" target="_blank" rel="noopener">뮤존 방음부스 안내 ↗</a></p></details>
+    </section>
   </div>
 
   <section class="section coach-section shell" id="coach" data-page aria-labelledby="coach-title" hidden>
@@ -341,28 +362,6 @@
         </div>
       </details>
     </div>
-  </section>
-
-  <section class="section booth-section shell" id="booths" data-page aria-labelledby="booth-title" hidden>
-    <div class="heading"><h2 id="booth-title" tabindex="-1">내 주변 부스 찾기</h2><p>현재 운영 중인 보이스랩 부스가 없어요 아래 예시 장소로 찾기 기능을 체험할 수 있어요</p></div>
-    <div class="locator">
-      <div class="locator-sidebar">
-        <button class="btn btn-lime locator-locate" id="locate-booths" type="button"><svg aria-hidden="true"><use href="#pin"/></svg>내 위치로 찾기</button>
-        <p class="locator-status" id="locator-status" role="status"></p>
-        <label class="sr-only" for="booth-search">지역 또는 역 이름 검색</label>
-        <div class="search-box"><svg><use href="#pin"/></svg><input id="booth-search" type="search" placeholder="지역 또는 역 이름 검색"></div>
-        <div class="filter-row" aria-label="지역 필터"><button class="chip" type="button" data-region="전체" aria-pressed="true">전체</button><button class="chip" type="button" data-region="부산" aria-pressed="false">부산</button><button class="chip" type="button" data-region="서울" aria-pressed="false">서울</button></div>
-        <div class="location-results" id="location-results"></div>
-      </div>
-      <div class="map-card" id="map-card">
-        <div class="map-visual" aria-hidden="true">
-          <span class="map-water"></span><span class="map-park p1"></span><span class="map-park p2"></span><span class="map-road r1"></span><span class="map-road r2"></span><span class="map-road r3"></span><span class="map-road r4"></span><span class="map-road r5"></span><span class="map-road r6"></span>
-          <span class="map-marker"><svg><use href="#pin"/></svg></span>
-        </div>
-        <div class="map-content"><span class="map-label" id="map-label">찾기 예시</span><h3 id="map-title"></h3><p id="map-address"></p><p id="map-distance" hidden></p><a class="text-button" id="map-link" target="_blank" rel="noopener">네이버 지도에서 주변 보기 <svg><use href="#arrow-up"/></svg></a></div>
-      </div>
-    </div>
-    <details class="concept-note"><summary>부스 설치와 운영 계획<svg><use href="#plus"/></svg></summary><p>사업화 단계에서 방음부스 업체에 설치를 문의하고 전용 코칭 단말을 탑재할 계획이에요<br>시범 부스에서 이용권 수요를 확인한 뒤 지역을 확대할 예정이에요<br><a href="https://muzone.co.kr/muzone-booth" target="_blank" rel="noopener">뮤존 방음부스 안내 ↗</a></p></details>
   </section>
 
   <section class="section updates-section shell" id="updates" data-page aria-labelledby="updates-title" hidden>

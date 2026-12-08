@@ -685,9 +685,10 @@ function pageForHash(hash) {
 }
 
 function showPage(hash, focus = false) {
-  const id = pageForHash(hash);
+  const anchor = hash === '#booths' ? $('#booths') : null;
+  const id = anchor ? 'top' : pageForHash(hash);
   const page = pages.get(id);
-  const heading = document.getElementById(page.getAttribute('aria-labelledby'));
+  const heading = document.getElementById((anchor ?? page).getAttribute('aria-labelledby'));
   if (id !== currentPage) {
     if (currentPage === 'coach') mrCoach.suspend();
     currentPage = id;
@@ -698,7 +699,8 @@ function showPage(hash, focus = false) {
     }
     document.title = id === 'top' ? siteTitle : heading.textContent.trim() + ' | 보이스랩';
   }
-  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if (anchor) anchor.scrollIntoView({block:'start',behavior:'instant'});
+  else window.scrollTo({top:0,left:0,behavior:'instant'});
   if (focus) heading.focus({preventScroll:true});
 }
 
@@ -716,7 +718,7 @@ document.addEventListener('click', event => {
   if (id === 'main') {
     event.preventDefault();
     $('#main').focus();
-  } else if (pages.has(id)) {
+  } else if (pages.has(id) || id === 'booths') {
     event.preventDefault();
     navigateTo(id);
   }
