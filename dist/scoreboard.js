@@ -1,6 +1,6 @@
 import { songs } from './audio.js';
 import { makeId, practiceRecords, readLocal, writeLocal } from './practice-data.js';
-import { activeProfile, openAccount, safe } from './member.js?v=20261209-1';
+import { activeProfile, openAccount, safe } from './member.js?v=20261209-2';
 
 const scoreKey = 'voicelab.song-scores.v1';
 const duelKey = 'voicelab.duels.v1';
@@ -67,13 +67,16 @@ export function initScoreboard(startPractice) {
   const table = select('#score-ranking');
   const matches = select('#duel-list');
   const tools = select('#score-controls');
-  const mode = select('#score-mode');
-  const phrase = select('#score-phrase');
-  const shift = select('#score-key');
   let song = -1;
   let view = 'scores';
 
-  const condition = () => ({song,phrase:Number(phrase.value),shift:Number(shift.value),mode:mode.value});
+  // 소절·키·측정 방식은 고르기 한 줄(라디오)이다
+  const choice = name => tools.querySelector('input[name="'+name+'"]:checked')?.value;
+  function choose(name,value) {
+    const input = tools.querySelector('input[name="'+name+'"][value="'+value+'"]');
+    if (input) input.checked = true;
+  }
+  const condition = () => ({song,phrase:Number(choice('score-phrase')),shift:Number(choice('score-key')),mode:choice('score-mode')});
 
   function render() {
     const profile = activeProfile();
@@ -82,19 +85,14 @@ export function initScoreboard(startPractice) {
     tools.hidden = !found;
     select('#score-content').hidden = !found || view !== 'scores';
     select('#duel-content').hidden = !found || view !== 'duels';
-    if (!found) {
-      select('#score-selection-label').textContent = '';
-      return;
-    }
+    if (!found) return;
     const selected = condition();
     const ranking = songRanking(selected);
     const best = bestScore(profile,selected);
     const pending = duels().find(item => item.profile === profile?.id && !item.result);
-    select('#score-selection-label').textContent = songs[song].title+' · '+conditionLabel(selected);
-    select('#my-song-score').textContent = best ? best.metrics.after.score+'점' : '기록 없음';
-    select('#my-song-help').textContent = !profile ? '로그인하면 내 기록을 볼 수 있어요'
-      : best ? (best.booth ? '부스에서 가져온 연습 기록 포함' : '내 성장기록의 최고 점수')
-        : '이 조건으로 연습하고 결과를 저장해 보세요';
+    // 내 최고 점수는 큰 숫자. 기록이 없으면 흐린 글자로
+    select('#my-song-score').innerHTML = best ? best.metrics.after.score+'<small>점</small>' : '기록 없음';
+    select('#my-song-score').classList.toggle('is-empty',!best);
     select('#publish-score').hidden = !best;
     select('#practice-score').hidden = !profile || Boolean(best);
     select('#scores-login').hidden = Boolean(profile);
@@ -102,27 +100,24 @@ export function initScoreboard(startPractice) {
     table.innerHTML = ranking.length ? ranking.map((row,index) => {
       const own = row.player === profile?.id;
       if (row.score !== ranking[index-1]?.score) rank = index+1;
-      return '<li><span class="rank-number">'+rank+'</span><div><strong>'+safe(row.name)+'</strong>'+
+      return '<li'+(own ? ' class="me"' : '')+'><span class="rank-number">'+rank+'</span><div class="rank-name"><strong>'+safe(row.name)+'</strong>'+
         '<small>'+(own ? '내 기록' : row.sample ? '샘플 상대' : row.booth ? '부스 기록' : '웹 코칭 기록')+'</small></div>'+
-        '<b>'+row.score+'<small>점</small></b>'+(own ? '' :
-        '<button class="btn btn-outline" type="button" data-challenge="'+safe(row.player)+'">대결</button>')+'</li>';
+        '<b class="rank-score">'+row.score+'점</b>'+(own ? '<span></span>' :
+        '<button class="btn btn-small" type="button" data-challenge="'+safe(row.player)+'">대결</button>')+'</li>';
     }).join('') : '<li class="rank-empty">이 조건의 공개 점수가 없어요</li>';
 
-    const history = duels().filter(item => item.profile === profile?.id && sameCondition(item.condition,selected));
-    const note = !profile ? '로그인하고 점수 비교에서 상대를 골라 보세요'
-      : pending && !sameCondition(pending.condition,selected) ? '다른 조건의 대결을 진행 중이에요' : '';
-    select('#duel-note').textContent = note;
-    select('#duel-note').hidden = !note;
-    const listed = pending && !sameCondition(pending.condition,selected) ? [pending,...history] : history;
+    // 대결 보기에는 조건 고르기가 없어(10차 시안) 이 곡의 대결을 모두 보인다. 다른 곡의 진행 중인 대결은 맨 앞에.
+    // 결과 꼬리표(승리·연습 대기 등)는 두지 않는다. 결과는 두 점수로 읽힌다
+    const history = duels().filter(item => item.profile === profile?.id && item.condition.song === song);
+    const listed = pending && pending.condition.song !== song ? [pending,...history] : history;
     matches.innerHTML = listed.length ? listed.map(duel => {
       const result = duel.result;
-      const outcome = !result ? '연습 대기' : result.score === duel.target ? '무승부' : result.score > duel.target ? '승리' : '패배';
-      return '<li class="duel-card"><div class="duel-card-heading"><strong>'+safe(duel.name)+' 님과 대결</strong>'+
-        '<span class="post-category">'+outcome+'</span></div><p>'+safe(songs[duel.condition.song].title+' · '+conditionLabel(duel.condition))+'</p>'+
-        '<div class="duel-points"><div><span>내 점수</span><b>'+(result ? result.score+'점' : '기록 없음')+'</b></div>'+
-        '<div><span>상대 점수'+(duel.sample ? ' · 샘플' : '')+'</span><b>'+duel.target+'점</b></div></div>'+
-        (result ? '' : '<div class="form-actions"><button type="button" class="btn btn-dark" data-resume-duel="'+safe(duel.id)+'">이 조건으로 도전</button>'+
-        '<button type="button" class="btn btn-outline" data-cancel-duel="'+safe(duel.id)+'">대결 취소</button></div>')+'</li>';
+      return '<li class="duel-card"><p class="ttl">'+safe(duel.name)+' 님과 대결</p>'+
+        '<p class="sub">'+safe(songs[duel.condition.song].title+' · '+conditionLabel(duel.condition))+'</p>'+
+        '<dl class="duel-points"><div><dt>내 점수</dt><dd'+(result ? '' : ' class="none"')+'>'+(result ? result.score+'점' : '기록 없음')+'</dd></div>'+
+        '<div><dt>상대 점수'+(duel.sample ? ' · 샘플' : '')+'</dt><dd>'+duel.target+'점</dd></div></dl>'+
+        (result ? '' : '<div class="pair"><button type="button" class="btn btn-small" data-resume-duel="'+safe(duel.id)+'">이 조건으로 도전</button>'+
+        '<button type="button" class="btn btn-small" data-cancel-duel="'+safe(duel.id)+'">대결 취소</button></div>')+'</li>';
     }).join('') : '<li class="rank-empty">점수 비교에서 상대를 선택하면 대결을 시작할 수 있어요</li>';
   }
 
@@ -189,9 +184,9 @@ export function initScoreboard(startPractice) {
     update(title,nextView) {
       const nextSong = songs.findIndex(track => track.title === title);
       if (song !== nextSong) {
-        phrase.value = '1';
-        shift.value = '0';
-        mode.value = 'sample';
+        choose('score-phrase','1');
+        choose('score-key','0');
+        choose('score-mode','sample');
       }
       if (song !== nextSong || view !== nextView) status.textContent = '';
       song = nextSong;
@@ -204,9 +199,9 @@ export function initScoreboard(startPractice) {
       select('#community-song-search').value = songs[settings.song].title;
       select('#community-song-search').dispatchEvent(new Event('input'));
       select('#community-search-form').requestSubmit();
-      phrase.value = String(settings.phrase);
-      shift.value = String(settings.shift);
-      mode.value = settings.mode;
+      choose('score-phrase',settings.phrase);
+      choose('score-key',settings.shift);
+      choose('score-mode',settings.mode);
       select('#community-view-duels').click();
       select('#community').scrollIntoView();
     },

@@ -1,21 +1,23 @@
+// ?v=는 배포 뒤 예전 파일을 쓰지 않게 한다. 같은 모듈은 어디서 불러오든 같은 값이어야 하나로 돈다(member.js는 booth.js, scoreboard.js도 불러온다)
+import { currentScreen, navigate, refreshTitle } from './screens.js?v=20261209-2';
 import { songs, listen, capture, demoPoints, summarize, noteLabel, stamp } from './audio.js';
-import { activeProfile, initMember, openAccount, safe } from './member.js?v=20261209-1';
+import { activeProfile, initMember, openAccount, safe } from './member.js?v=20261209-2';
 import {
   exportPracticeRecords, makeId, mergePracticeRecords, practiceKey, practiceRecords,
   readLocal as read, readPracticeFile, storePracticeRecords, writeLocal as write,
 } from './practice-data.js';
-import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-1';
-import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-1';
-import { initStudio } from './studio.js';
+import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-2';
+import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-2';
+import { initStudio } from './studio.js?v=20261209-2';
 import { initSongLibrary } from './catalog.js';
-import { initMrCoach } from './mr-coach.js?v=20261208-1';
+import { initMrCoach } from './mr-coach.js?v=20261209-2';
 import { initCoachingReviews } from './coaching-reviews.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
-const icon = name => '<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
-const button = (action,label,style='dark',symbol='') =>
-  '<button type="button" class="btn btn-'+style+'" data-action="'+action+'">'+(symbol?icon(symbol):'')+label+'</button>';
+// 'main'은 화면마다 하나인 검은 주 버튼이고, 나머지는 테두리 없는 글자 버튼이다(docs/design/DESIGN.md 5절)
+const button = (action,label,style='main') =>
+  '<button type="button" class="btn'+(style==='main'?' btn-main':'')+'" data-action="'+action+'">'+label+'</button>';
 const contactKey = 'hansodjeol.contact.v1';
 const summaries = {low:'목표 음보다 낮아요',short:'음이 짧게 끊겼어요',high:'목표 음보다 높아요',steady:'음정이 비교적 안정적이에요'};
 const state = {
@@ -24,13 +26,23 @@ const state = {
 };
 let resetAfterCapture = false;
 let studioLive = null;
+const rangeLine = $('.studio-range');
 
 const song = () => songs[state.song];
 const phrase = () => song().phrases[state.phrase];
 const sampleMode = () => state.mode === 'sample';
 const isQuick = () => state.entry === 'phrase';
 const option = (value,label,selected) => '<option value="'+value+'"'+(value===selected?' selected':'')+'>'+label+'</option>';
-const pitchError = error => error === null ? '측정값 없음' : error+'센트';
+// 음정은 센트 대신 '음정 정확도'로 보인다. 100에서 평균 센트 차이를 뺀 값이고 0% 아래로 내려가지 않는다(채점식의 음정 항목과 같은 셈)
+const accuracy = error => error === null ? '측정값 없음' : Math.max(0,100-error)+'%';
+const accuracyValue = error => error === null ? null : Math.max(0,100-error);
+// 수치 칸(이름 위, 값 아래)
+const facts = rows => '<dl class="facts">'+rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
+// 고르기 한 줄: 이름은 왼쪽, 고르는 글자는 오른쪽(10차 시안의 line + seg). items는 [동작, 글자, 고름]
+const choiceLine = (id,label,items,locked='') => '<div class="line"><span class="lab" id="'+id+'">'+label+'</span><div class="seg" role="group" aria-labelledby="'+id+'">'+
+  items.map(([action,text,pressed])=>'<button type="button" data-action="'+action+'" aria-pressed="'+pressed+'"'+locked+'>'+text+'</button>').join('')+'</div></div>';
+// 전과 후를 한 줄에: 이름 왼쪽, '전 →' 흐리게 다음 후
+const compareLine = (label,before,after) => '<div class="line"><span class="lab">'+label+'</span><span class="compare"><span>'+before+' →</span> '+after+'</span></div>';
 const stats = () => song().phrases.map(p=>summarize(state.before,song(),state.shift,p.first,p.last));
 function suggested() {
   const rank = {low:0,short:1,high:2,steady:3};
@@ -87,69 +99,60 @@ function tick(text,at) {
   else signal(text === '허밍' ? '지금 목표 음을 허밍해 보세요' : '시작까지 '+text+'초');
 }
 function actionRow(...items) { return '<div class="coach-actions">'+items.join('')+'</div>'; }
-function secondary(action,label) { return '<button type="button" class="text-button" data-action="'+action+'">'+label+'</button>'; }
+function secondary(action,label) { return '<button type="button" class="btn" data-action="'+action+'">'+label+'</button>'; }
 
 function beginView() {
   const quick = isQuick();
-  const title = quick ? '연습할 소절부터 시작해요' : '먼저 한 곡을 골라요';
-  const intro = quick ? '곡과 소절을 고르면 바로 그 부분의 목소리를 분석해요' : '창작 연습곡을 골라 부르고 마이크 모드에서는 헤드폰을 사용해 보세요';
+  const title = state.duelId ? '대결 조건으로 연습해요' : quick ? '연습할 소절부터 시작해요' : '먼저 한 곡을 골라요';
   const locked = state.duelId ? ' data-duel-locked disabled' : '';
-  const segmentField = quick ? '<div class="field-row"><label for="phrase-picker">연습할 소절</label><select id="phrase-picker"'+locked+'>'+
-    song().phrases.map(p=>option(p.id,p.title+' · '+p.lyric,state.phrase)).join('')+'</select></div>' : '';
   const startLabel = sampleMode() ? (quick ? '샘플 소절 분석' : '샘플 분석 보기') : (quick ? '마이크로 소절 부르기' : '마이크로 부르기');
-  return '<h3 id="stage-title">'+(state.duelId?'대결 조건으로 연습해요':title)+'</h3><p>'+
-    (state.duelId?song().title+' · '+conditionLabel(state)+'<br>연습 결과를 저장하면 대결 점수가 기록돼요':intro)+'</p>'+
-    '<div class="mode-toggle" aria-label="체험 방식"><button type="button" data-action="sample"'+locked+' aria-pressed="'+sampleMode()+'">'+icon('play')+' 샘플 체험</button><button type="button" data-action="microphone"'+locked+' aria-pressed="'+!sampleMode()+'">'+icon('mic')+' 마이크 체험</button></div>'+
-    '<div class="field-row"><label for="song-picker">연습곡</label><select id="song-picker"'+locked+'>'+songs.map((track,i)=>option(i,track.title,state.song)).join('')+'</select>'+
-    '<label for="key-picker">키</label><select id="key-picker"'+locked+'>'+[[-12,'−12'],[-5,'−5'],[0,'기본'],[3,'+3']].map(([key,label])=>option(key,label,state.shift)).join('')+'</select></div>'+
-    segmentField+actionRow(button('listen-song',quick?'소절 들어보기':'멜로디 듣기','outline','headphones'),button('analyze',startLabel,'dark',sampleMode()?'arrow':'mic'),
+  return '<h3 id="stage-title" class="'+(state.duelId?'ttl':'sr-only')+'">'+title+'</h3>'+
+    (state.duelId?'<p class="sub">'+song().title+' · '+conditionLabel(state)+'</p>':'')+
+    choiceLine('mode-label','체험 방식',[['sample','샘플 체험',sampleMode()],['microphone','마이크 체험',!sampleMode()]],locked)+
+    choiceLine('key-label','키',[[-12,'−12'],[-5,'−5'],[0,'기본'],[3,'+3']].map(([key,label])=>['key:'+key,label,key===state.shift]),locked)+
+    (quick?choiceLine('phrase-label','연습할 소절',song().phrases.map((p,i)=>['pick:'+i,p.title,state.phrase===i]),locked):'')+
+    '<div data-slot="range"></div>'+
+    actionRow(button('analyze',startLabel),button('listen-song',quick?'소절 들어보기':'멜로디 듣기','outline'),
       state.duelId?secondary('restart','대결 연습 나가기'):secondary('entry-toggle',quick?'전곡 분석으로 돌아가기':'소절 바로 연습'));
 }
 function chooseView() {
   const result = summarize(state.before,song(),state.shift);
   const values = stats();
-  const recommend = suggested();
-  return '<h3 id="stage-title"><span class="score-chip">'+result.score+'점</span> 연습할 소절을 골라요</h3><p>'+ (sampleMode()?'샘플 분석':'마이크 분석')+' · 음정 오차 '+pitchError(result.error)+' · 박자 '+result.timing+'점 · 음 유지 '+result.duration+'%</p>'+
-    '<div class="phrase-picker" aria-label="녹음 타임라인">'+song().phrases.map((p,i)=>
-      '<button type="button" class="phrase" data-action="phrase-'+i+'" aria-pressed="'+(state.phrase===i)+'"><span><strong>'+stamp(p.first*song().beat)+' · '+p.title+'</strong><small>'+p.lyric+' · '+summaries[values[i].kind]+'</small></span>'+(i===recommend?'<span class="tag">추천</span>':'')+'</button>').join('')+'</div>'+
-    actionRow(button('train','이 소절 연습하기','dark','arrow'),secondary('restart','다른 곡 고르기'));
-}
-function practicePlayer() {
-  return '<div class="practice-player"><div class="practice-player-title">'+icon('headphones')+'<strong>소절 반복 듣기</strong></div>'+
-    '<div class="practice-player-fields"><label>재생 속도<select id="practice-speed">'+[[1,'원래 속도'],[.75,'느리게 · 75%'],[.5,'느리게 · 50%']].map(([rate,label])=>option(rate,label,state.rate)).join('')+'</select></label>'+
-    '<label>반복<select id="practice-loops">'+[1,2,3].map(n=>option(n,n+'회',state.loops)).join('')+'</select></label>'+
-    button('listen-practice','반복 재생','outline','play')+'</div>'+
-    '<p>연습 후 비교는 처음과 같은 키와 속도로 진행해요</p></div>';
+  return '<h3 id="stage-title" class="sr-only">연습할 소절을 골라요</h3>'+
+    '<p class="hero-number">'+result.score+'<small>점</small></p>'+
+    facts([['음정 정확도',accuracy(result.error)],['박자',result.timing+'점'],['음 유지',result.duration+'%']])+
+    '<div class="phrase-picker" role="group" aria-label="녹음 타임라인">'+song().phrases.map((p,i)=>
+      '<button type="button" class="phrase" data-action="phrase-'+i+'" aria-pressed="'+(state.phrase===i)+'"><strong>'+stamp(p.first*song().beat)+' · '+p.title+'</strong><small>'+p.lyric+' · '+summaries[values[i].kind]+'</small></button>').join('')+'</div>'+
+    actionRow(button('train','이 소절 연습하기'),secondary('pick-song','다른 곡 고르기'));
 }
 function trainView() {
   const issue = stats()[state.phrase];
   const voice = issue.kind === 'low' || issue.kind === 'high';
   const shortened = issue.kind === 'short';
   const ready = state.ready || !voice;
-  const label = voice ? '<ol class="training-guide"><li>목표 음 '+noteLabel(song().melody[issue.focus]+state.shift)+'을 들어요</li><li>같은 높이로 허밍하고 음이 맞으면 가사를 붙여 불러요</li></ol>' :
-    shortened ? '<ol class="training-guide"><li>소절 첫머리에 숨표를 두고 편하게 준비해요</li><li>호흡 시범을 본 뒤 마지막 음을 박자 끝까지 유지해요</li></ol>' :
-    '<ol class="training-guide"><li>소절의 멜로디와 박자를 다시 들어요</li><li>같은 키에서 가사를 붙여 반복해요</li></ol>';
-  return '<h3 id="stage-title">'+phrase().title+' · '+summaries[issue.kind]+'</h3><p>'+stamp(phrase().first*song().beat)+'–'+stamp(phrase().last*song().beat)+' · '+(shortened?'숨표 ♪ ':'')+phrase().lyric+'</p>'+label+practicePlayer()+
-    actionRow(shortened?button('breath','호흡 시범','outline','play'):button('listen-target',voice?'목표 음 듣기':'소절 듣기','outline','headphones'),
-      ready?button('repeat',sampleMode()?'샘플 다시 부르기':'같은 소절 다시 부르기','dark',sampleMode()?'arrow':'mic'):
-      button('hum',sampleMode()?'샘플 허밍 결과':'허밍하기','dark',sampleMode()?'arrow':'mic'),secondary('back','소절 다시 선택'));
+  return '<h3 id="stage-title" class="ttl">'+phrase().title+' · '+summaries[issue.kind]+'</h3><p class="sub">'+stamp(phrase().first*song().beat)+'–'+stamp(phrase().last*song().beat)+' · '+(shortened?'숨표 ♪ ':'')+phrase().lyric+'</p>'+
+    choiceLine('speed-label','재생 속도',[[1,'원래 속도'],[.75,'75%'],[.5,'50%']].map(([rate,label])=>['speed:'+rate,label,rate===state.rate]))+
+    choiceLine('loops-label','반복',[1,2,3].map(n=>['loops:'+n,n+'회',n===state.loops]))+
+    actionRow(ready?button('repeat',sampleMode()?'샘플 다시 부르기':'같은 소절 다시 부르기'):
+      button('hum',sampleMode()?'샘플 허밍 결과':'허밍하기'),
+      shortened?button('breath','호흡 시범','outline'):button('listen-target',voice?'목표 음 듣기':'소절 듣기','outline'),secondary('back','소절 다시 선택'));
 }
 function resultView() {
   const a=state.metrics.before, b=state.metrics.after;
-  const difference = a.error !== null && b.error !== null ? a.error-b.error : 0;
-  const caption = difference > 0 ? '목표 음과의 차이가 '+difference+'센트 줄었어요' : '같은 키에서 다시 부른 결과를 비교해요';
-  const score = Number.isInteger(b.score) ? '<span class="score-chip">'+b.score+'점</span> ' : '';
-  return '<h3 id="stage-title">'+phrase().title+' 연습 결과</h3><p>'+caption+'<br>100센트는 반음이에요</p>'+
-    (score ? '<p class="result-score">'+score+'다시 부른 소절 점수</p>' : '')+
-    '<div class="result-grid"><div>목표 음과의 차이<strong>'+pitchError(a.error)+' → '+pitchError(b.error)+'</strong>센트가 작을수록 목표 음에 가까워요</div><div>음 유지<strong>'+a.duration+'% → '+b.duration+'%</strong>기준 길이 대비</div></div>'+
-    actionRow(button('save',state.savedId?'기록 저장됨':'기록 저장','dark','check'),button('share','결과 공유','outline','arrow-up'),
+  return '<h3 id="stage-title" class="lab">'+phrase().title+' 연습 결과</h3>'+
+    (Number.isInteger(b.score) ? '<p class="hero-number">'+b.score+'<small>점</small></p>' : '')+
+    compareLine('음정 정확도',accuracy(a.error),accuracy(b.error))+compareLine('음 유지',a.duration+'%',b.duration+'%')+
+    actionRow(button('save',state.savedId?'기록 저장됨':'기록 저장'),button('share','결과 공유','outline'),
       state.before.length && canSendBoothResult() ? button('booth-result','부스 결과 QR','outline') : '',
       state.duelResult ? button('duel-result','대결 결과 보기','outline') : '',
-      secondary('again',state.before.length?'다시 연습':'이어서 연습'),secondary('restart','처음으로'),secondary('history','연습 기록 보기'));
+      secondary('again',state.before.length?'다시 연습':'이어서 연습'));
 }
 function render() {
   const views = [beginView,chooseView,trainView,resultView];
   $('#stage-content').innerHTML=views[state.stage]();
+  const slot=$('#stage-content [data-slot="range"]');
+  if (slot) slot.replaceWith(rangeLine);
+  else $('#range-holder').append(rangeLine);
   const labels = isQuick()?['소절 선택','소절 분석','따라 부르기','전후 비교']:['곡 분석','소절 선택','따라 부르기','전후 비교'];
   $$('.stepper li').forEach((li,index)=>{
     li.querySelector('.step-label').textContent=labels[index];
@@ -158,7 +161,6 @@ function render() {
     if (index===state.stage) li.setAttribute('aria-current','step');
     else li.removeAttribute('aria-current');
   });
-  updateHistoryCount();
   drawChart();
 }
 
@@ -212,6 +214,17 @@ async function onAction(action) {
     Object.assign(state,{after:[],savedId:null,ready:false,hums:0});
     go(quick?2:1);
   },sampleMode()?'샘플 분석 중':'마이크 연결 중');
+  const choice = /^(key|pick|speed|loops):(.+)$/.exec(action);
+  if (choice) {
+    const value = Number(choice[2]);
+    if (choice[1]==='key') state.shift=value;
+    if (choice[1]==='pick') state.phrase=value;
+    if (choice[1]==='speed') state.rate=value;
+    if (choice[1]==='loops') state.loops=value;
+    render();
+    $('#stage-content [data-action="'+action+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if (action.startsWith('phrase-')) {
     state.phrase=Number(action.at(-1)); render();
     $('#stage-content [data-action="'+action+'"]').focus({preventScroll:true});
@@ -223,6 +236,7 @@ async function onAction(action) {
   }
   if (action==='back') return go(isQuick()?0:1);
   if (action==='restart') { resetCoach(); return go(0); }
+  if (action==='pick-song') { resetCoach(); go(0); return openLibrary(); }
   if (action==='breath') return $('#breath-dialog').showModal();
   if (action==='listen-target') return working(async()=>{
     const issue=stats()[state.phrase], single=['low','high'].includes(issue.kind);
@@ -241,7 +255,7 @@ async function onAction(action) {
       cents=Math.round(deviations[Math.floor(deviations.length/2)]);
     }
     state.ready=Math.abs(cents)<=40;
-    signal(state.ready?'목표 음에 가까워졌으니 가사를 붙여 불러 보세요':('목표보다 '+Math.abs(cents)+'센트 '+(cents<0?'낮아요':'높아요')+' 다음에는 목표 음을 다시 듣고 맞춰 보세요'));
+    signal(state.ready?'목표 음에 가까워졌으니 가사를 붙여 불러 보세요':('목표 음보다 '+(cents<0?'낮아요':'높아요')+' 다음에는 목표 음을 다시 듣고 맞춰 보세요'));
   },'허밍을 준비해 주세요');
   if (action==='repeat') return working(async()=>{
     const p=phrase();
@@ -260,28 +274,12 @@ async function onAction(action) {
     if (!url) return signal('부스 연결 QR을 새로 만든 뒤 결과를 전송해 주세요',true);
     return openShare(url,'부스 결과 QR','연결한 휴대폰 카메라로 QR을 열어 성장기록에 저장하세요');
   }
-  if (action==='duel-result') {
-    navigateTo('community');
-    return scoreboard.showDuel(state.duelResult);
-  }
+  if (action==='duel-result') { navigate('community'); return scoreboard.showDuel(state.duelResult); }
   if (action==='history') return openHistory();
 }
 $('#stage-content').addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(action)onAction(action);
-});
-$('#stage-content').addEventListener('change',event=>{
-  const {id,value}=event.target;
-  if(id==='song-picker'){
-    state.song=Number(value);
-    songLibrary.markOriginal(state.song);
-    render();$('#song-picker').focus({preventScroll:true});return;
-  }
-  if(id==='key-picker')state.shift=Number(value);
-  if(id==='phrase-picker')state.phrase=Number(value);
-  if(id==='practice-speed')state.rate=Number(value);
-  if(id==='practice-loops')state.loops=Number(value);
-  drawChart();
 });
 
 function recordFromState() {
@@ -316,38 +314,93 @@ function saveResult() {
   signal(message,error);
   $('#stage-content [data-action="save"]')?.focus({preventScroll:true});
 }
-function updateHistoryCount(){
-  const count=practiceRecords(activeProfile()).length;
-  $('#history-count').textContent=count;
-  $('#history-count').hidden=!count;
-}
 function applyRecord(record,step=3) {
   if (state.busy) return;
-  if (currentPage !== 'coach') navigateTo('coach');
   showOriginal(record.song);
   Object.assign(state,{song:record.song,shift:record.shift,phrase:record.phrase,mode:record.mode,metrics:record.metrics,
     savedId:record.id||null,recordedAt:record.date??null,recordId:null,duelId:null,duelResult:null,before:[],after:[],entry:'phrase'});
   go(step);
-  $('#coach').scrollIntoView({behavior:'smooth'});
+  navigate('coach',{target:$('#reference-coach')});
 }
 function startScorePractice(condition,duelId=null) {
   if (state.busy) {
     $('#scoreboard-status').textContent='진행 중인 코칭을 마치면 이 조건으로 연습할 수 있어요';
     return;
   }
-  if (currentPage !== 'coach') navigateTo('coach');
   showOriginal(condition.song);
   resetCoach();
   Object.assign(state,condition,{entry:'phrase',duelId});
   go(0);
-  $('#coach').scrollIntoView();
+  navigate('coach',{target:$('#reference-coach')});
 }
 
 function showOriginal(index) {
   mrCoach.hide();
   $('#reference-coach').hidden=false;
   songLibrary.markOriginal(index);
+  markSong();
 }
+
+// 연습실의 보기: library(곡 찾기)와 song(고른 곡). 1000 아래는 둘 중 하나만 보인다.
+// 컴퓨터는 반주 곡이면 곡 찾기 옆에 두고, 기준 멜로디 곡이면 곡 찾기를 접고 두 칸으로 보인다(10차 시안 2·3).
+// 곡을 고를 때 기록을 하나 쌓아 뒤로 가기, 메뉴의 연습실 다시 누르기, 다른 곡 고르기로 곡 찾기에 돌아온다
+const workspace=$('.practice-workspace');
+const narrow=matchMedia('(max-width:1000px)');
+let mrTrack='';
+// 이 페이지에서 쌓은 기록만 뒤로 가기로 돌아간다. 새로 고친 뒤 남은 옛 기록은 표시가 달라 건너뛴다
+const pageMark=String(Date.now());
+function markSong() { workspace.dataset.song=$('#reference-coach').hidden?'mr':'original'; }
+function rememberView(extra={}) { history.replaceState({...history.state,...extra,practice:workspace.dataset.view},'',location.href); }
+function focusPractice() {
+  const view=workspace.dataset.view;
+  const title=view==='library'?'#coach-title':workspace.dataset.song==='mr'?'#mr-title':'#studio-title';
+  $(title).focus({preventScroll:true});
+}
+function openPicked() {
+  markSong();
+  // 컴퓨터에서 반주 곡은 곡 찾기 옆에 그대로 보여 보기를 바꾸지 않는다
+  if (!narrow.matches && workspace.dataset.song==='mr') {
+    workspace.dataset.view='library';
+    rememberView();
+  } else if (workspace.dataset.view!=='song') {
+    workspace.dataset.view='song';
+    history.pushState({practice:'song',fromLibrary:pageMark},'',location.href);
+  }
+  window.scrollTo(0,0);
+  focusPractice();
+}
+function openLibrary() {
+  if (workspace.dataset.view==='library') return;
+  if (history.state?.fromLibrary===pageMark) return history.back();
+  workspace.dataset.view='library';
+  rememberView();
+  window.scrollTo(0,0);
+  focusPractice();
+}
+window.addEventListener('popstate',()=>{
+  const view=history.state?.practice;
+  if (!view || view===workspace.dataset.view) return;
+  workspace.dataset.view=view;
+  if (currentScreen()!=='coach') return;
+  window.scrollTo(0,0);
+  focusPractice();
+});
+// 화면이 바뀔 때: 연습실을 떠나면 반주와 마이크를 멈추고, 커뮤니티는 주소에 맞는 곡 게시판이나 게시글을 보인다.
+// #main처럼 커뮤니티 주소가 아닌 이름으로 다시 보일 때는 보던 곡 게시판을 그대로 둔다
+let community = null;
+let shownScreen = currentScreen();
+document.addEventListener('screen:change',({detail:{name,target}})=>{
+  if (shownScreen==='coach' && name!=='coach') mrCoach.suspend();
+  shownScreen = name;
+  if (name==='community' && /^#community(\/|$)/.test(location.hash)) community?.show(location.hash);
+  if (name!=='coach') return;
+  if (target?.closest('#mr-coach,#reference-coach')) {
+    markSong();
+    workspace.dataset.view='song';
+  }
+  if (history.state?.practice!==workspace.dataset.view) rememberView();
+});
+document.addEventListener('screen:reselect',({detail})=>{ if (detail==='coach') openLibrary(); });
 let historyGroup = 'all';
 const historyKey = record => [record.song,record.phrase,record.shift,record.mode].join('/');
 const formatKey = shift => shift===0?'기본 키':(shift>0?'+':'')+shift+'키';
@@ -355,37 +408,41 @@ const historyLabel = record => [
   songs[record.song].title,songs[record.song].phrases[record.phrase].title,formatKey(record.shift),record.mode==='sample'?'샘플':'마이크'
 ].join(' · ');
 const historyDate = new Intl.DateTimeFormat('ko-KR',{dateStyle:'long',timeStyle:'short'});
+const dayFormat = new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric'});
+function historyDay(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())?'시각 정보 없음':dayFormat.format(date);
+}
 function historyTime(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())?'시각 정보 없음':historyDate.format(date);
 }
 function openHistory() {
   if(state.busy)return;
-  navigateTo('growth');
+  navigate('growth',{focus:true});
 }
-function trendMarkup(records) {
+// 성장기록의 주인공: 같은 조건으로 연습한 뒤의 음정 정확도. 큰 숫자는 가장 최근 값, 선은 최근 8회(높을수록 목표 음에 가깝다)
+function trendMarkup(records,condition) {
   const points = records.filter(r=>Number.isFinite(r.metrics.after.error)).slice(0,8).reverse();
-  if (points.length<2) return '<p class="trend-empty">같은 곡과 소절을 같은 키와 방식으로 두 번 이상 연습하고 저장하면 음정이 어떻게 달라졌는지 볼 수 있어요</p>';
-  const values = points.map(r=>r.metrics.after.error);
-  const max = Math.max(10,...values)*1.15;
-  const coords = values.map((v,i)=>({x:24+i/(values.length-1)*272,y:86-(Math.max(0,v)/max)*61}));
-  const segments = coords.map(({x,y})=>x.toFixed(2)+','+y.toFixed(2)).join(' ');
+  if (!points.length) return '';
+  const values = points.map(r=>accuracyValue(r.metrics.after.error));
   const first = values[0], latest = values.at(-1);
-  const label = '최근 '+values.length+'회 연습 후 음정 오차: '+values.map(pitchError).join(' ');
-  return '<div class="history-trend"><div class="history-trend-head"><div><strong>연습 후 음정 오차</strong><p>'+safe(historyLabel(points.at(-1)))+'</p></div>'+
-    '<span>'+latest+' <small>센트</small></span></div>'+
-    '<svg class="history-plot" viewBox="0 0 320 108" role="img" aria-label="'+safe(label)+'">'+
-    '<path class="trend-grid" d="M24 25h272 M24 55h272 M24 86h272"/><polyline class="trend-line" points="'+segments+'"/>'+
-    coords.map(({x,y})=>'<circle class="trend-point" cx="'+x+'" cy="'+y+'" r="4"/>').join('')+
-    '<text x="24" y="103">첫 기록</text><text x="296" y="103" text-anchor="end">최근 기록</text></svg>'+
-    '<div class="trend-summary"><span>최근 '+points.length+'회 · '+pitchError(first)+' → '+pitchError(latest)+'</span><span>낮을수록 목표 음에 가까워요</span></div></div>';
+  const head = '<p class="lab">연습 후 음정 정확도</p><p class="hero-number">'+latest+'<small>%</small></p>'+
+    (condition ? '<p class="sub">'+safe(condition)+'</p>' : '')+
+    (values.length>1 ? '<p class="sub">최근 '+values.length+'회 · '+first+'% → '+latest+'%</p>' : '');
+  if (values.length<2) return head;
+  // 세로 눈금은 가장 낮은 값보다 10 아래의 10 단위부터 100까지. 눈금 선은 10·50·90 자리
+  const low = Math.max(0,Math.floor((Math.min(...values)-10)/10)*10);
+  const coords = values.map((v,i)=>({x:4+i/(values.length-1)*92,y:90-(v-low)/(100-low)*80}));
+  const label = '최근 '+values.length+'회 연습 후 음정 정확도: '+values.map(v=>v+'%').join(' ');
+  return head+'<div class="trend"><div class="trend-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="'+safe(label)+'">'+
+    '<path class="trend-grid" d="M0 10H100M0 50H100M0 90H100"/><path class="trend-line" d="M'+coords.map(({x,y})=>x.toFixed(2)+' '+y.toFixed(2)).join(' L')+'"/></svg>'+
+    coords.map(({x,y})=>'<i style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%"></i>').join('')+'</div>'+
+    '<p class="trend-cap" aria-hidden="true"><span>첫 기록</span><span>최근 기록</span></p></div>';
 }
 function showHistory() {
   const profile = activeProfile();
   const records = practiceRecords(profile);
-  $('#growth-intro').textContent = profile
-    ? profile.name+' 님의 연습 결과가 이 브라우저에 저장돼요'
-    : '로그인 없이 저장한 연습 기록이에요';
   $('#sync-actions').hidden = !profile;
   $('#sync-sign-in').hidden = Boolean(profile);
   $('#sync-export').disabled = !records.length;
@@ -403,20 +460,23 @@ function showHistory() {
   const shown = historyGroup==='all' ? records : groups.get(historyGroup);
   const trend = historyGroup==='all' ? (groups.values().next().value??[]) : shown;
   const microphoneCount = shown.filter(record=>record.mode==='microphone').length;
-  $('#growth-stats').innerHTML = [
+  const empty = !records.length;
+  for (const id of ['#growth-stats','#history-trend','#history-title','#history-list']) $(id).hidden = empty;
+  $('#growth-empty').hidden = !empty;
+  $('#growth-stats').innerHTML = facts([
     ['저장한 연습',shown.length+'회'],
     ['마이크 연습',microphoneCount+'회'],
-    ['최근 기록',shown.length?safe(historyTime(shown[0].date)):'기록 없음'],
-  ].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('');
-  $('#history-trend').innerHTML = records.length ? trendMarkup(trend) : '';
-  $('#history-list').innerHTML = shown.length ? shown.map(record=>{
-    const key=safe(record.id), before=pitchError(record.metrics.before.error), after=pitchError(record.metrics.after.error);
+    ['최근 기록',shown.length?safe(historyDay(shown[0].date)):'기록 없음'],
+  ]).replace(/^<dl class="facts">|<\/dl>$/g,'');
+  // 전체 기록을 볼 때 선은 가장 최근에 연습한 조건의 것이라 그 조건을 함께 적는다
+  $('#history-trend').innerHTML = empty ? '' : trendMarkup(trend,historyGroup==='all' && groups.size>1 ? historyLabel(trend[0]) : '');
+  $('#history-list').innerHTML = shown.map(record=>{
+    const key=safe(record.id), before=accuracy(record.metrics.before.error), after=accuracy(record.metrics.after.error);
     const source = record.booth ? ' · 부스 QR · '+safe(places.find(place=>place.id===record.booth)?.title ?? record.booth) : '';
-    return '<div class="history-entry"><div><strong>'+safe(historyLabel(record))+'</strong><p>'+safe(historyTime(record.date))+' · '+before+' → '+after+source+'</p></div>'+
-      '<div class="history-actions"><button type="button" class="text-button" data-record="'+key+'">보기</button><button type="button" class="text-button" data-practice="'+key+'">이어 연습</button><button type="button" class="text-button" data-remove="'+key+'">삭제</button></div></div>';
-  }).join('') : '<p class="empty">아직 저장한 연습 기록이 없어요 <a class="text-button" href="#coach">코칭 체험 시작</a></p>';
+    return '<div class="history-entry"><p class="ttl">'+safe(historyLabel(record))+'</p><p class="sub">'+safe(historyTime(record.date))+' · '+before+' → '+after+source+'</p>'+
+      '<div class="pair history-actions"><button type="button" class="btn btn-small" data-record="'+key+'">보기</button><button type="button" class="btn btn-small" data-practice="'+key+'">이어 연습</button><button type="button" class="btn btn-small muted" data-remove="'+key+'">삭제</button></div></div>';
+  }).join('');
 }
-$('#open-history').addEventListener('click',openHistory);
 $('#history-group').addEventListener('change',event=>{historyGroup=event.target.value;showHistory();});
 $('#history-list').addEventListener('click',event=>{
   const target=event.target.closest('button');
@@ -430,7 +490,6 @@ $('#history-list').addEventListener('click',event=>{
     }
     if (state.savedId===target.dataset.remove) {state.savedId=null;render();}
     showHistory();
-    updateHistoryCount();
     scoreboard.refresh();
     $('#growth-status').textContent='연습 기록을 삭제했어요';
     $('#history-list button')?.focus();
@@ -443,11 +502,12 @@ $('#history-list').addEventListener('click',event=>{
 
 const syncForm = $('#sync-import');
 const syncStatus = $('#sync-status');
+$('#sync-pick').addEventListener('click',()=>syncForm.elements.file.click());
+syncForm.elements.file.addEventListener('change',()=>{ if (syncForm.elements.file.files.length) syncForm.requestSubmit(); });
 function importRecords(profile, records) {
   const {added,skipped} = mergePracticeRecords(profile,records);
   historyGroup = 'all';
   showHistory();
-  updateHistoryCount();
   scoreboard.refresh();
   syncStatus.textContent = skipped ? '중복된 기록 '+skipped+'개를 건너뛰고 '+added+'개를 가져왔어요' : added+'개를 가져왔어요';
 }
@@ -491,7 +551,6 @@ $('#sync-export').addEventListener('click',()=>{
 window.addEventListener('storage',event=>{
   if (event.key === null || event.key === practiceKey(activeProfile())) {
     showHistory();
-    updateHistoryCount();
     scoreboard.refresh();
   }
 });
@@ -512,11 +571,13 @@ function sharedRecord() {
   return {song:index,phrase:segment,shift,mode:mode?'microphone':'sample',metrics:{before:{error:oldError===-1?null:oldError,duration:oldDuration},after:{error:newError===-1?null:newError,duration:newDuration}}};
 }
 function shareResult() {
-  openShare(resultUrl(recordFromState()),'연습 결과 공유','공유 링크에서 연습한 곡의 소절과 전후 결과를 확인할 수 있어요');
+  openShare(resultUrl(recordFromState()),'연습 결과 공유');
 }
-function openShare(url,title,description) {
+function openShare(url,title,description='') {
   $('#share-title').textContent=title;
+  // 설명 줄은 부스 결과 QR에서만 보인다(10차 시안의 연습 결과 공유 창에는 설명이 없다)
   $('#share-description').textContent=description;
+  $('#share-description').hidden=!description;
   $('#share-url').value=url;
   $('#share-status').textContent=/^(localhost|127\.0\.0\.1)$/.test(new URL(url).hostname)?'로컬 주소는 이 서버를 실행 중인 기기에서 열 수 있어요':'';
   showQr($('#qr-image'),url,title+' 코드');
@@ -534,7 +595,8 @@ $('#copy-share').addEventListener('click',async()=>{
   catch { $('#share-url').select();$('#share-status').textContent='선택된 주소를 직접 복사해 주세요'; }
 });
 
-
+// 내 주변 부스 찾기(#booths): 예시 장소를 지역과 검색어로 거르고, 위치를 허락하면 직선거리 순으로 보인다.
+// 왼쪽은 목록의 한 줄(고른 줄은 왼쪽 세로줄), 오른쪽은 고른 장소와 지도 링크. 태그는 두지 않아 거리는 장소 아래 보조 글자에 붙인다
 const locateBooths = $('#locate-booths');
 const locatorStatus = $('#locator-status');
 const distanceFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
@@ -564,9 +626,9 @@ function renderPlaces(focus = false) {
 
   $('#location-results').innerHTML = shown.length ? shown.map(place => {
     const distance = boothDistances.get(place.id);
-    const label = distance === undefined ? '예시' : distanceFormat.format(distance) + ' km · 예시';
-    return '<button class="location-entry" type="button" data-place="'+place.id+'" aria-pressed="'+(place.id===selectedPlace)+'">'
-      + icon('pin') + '<span><strong>'+place.title+'</strong><small>'+place.area+'</small></span><span class="tag">'+label+'</span></button>';
+    const area = distance === undefined ? place.area : place.area + ' · ' + distanceFormat.format(distance) + ' km';
+    return '<button class="phrase location-entry" type="button" data-place="'+place.id+'" aria-pressed="'+(place.id===selectedPlace)+'">'
+      + '<strong>'+safe(place.title)+'</strong><small>'+safe(area)+'</small></button>';
   }).join('') : '<p class="empty">검색 조건에 맞는 장소가 없어요</p>';
 
   const selected = shown.find(place => place.id === selectedPlace);
@@ -578,16 +640,9 @@ function renderPlaces(focus = false) {
   $('#map-distance').textContent = distance === undefined ? '' : '내 위치에서 직선거리 약 ' + distanceFormat.format(distance) + ' km';
 
   const mapLink = $('#map-link');
-  const marker = $('#map-card .map-marker');
   mapLink.hidden = !selected;
-  marker.hidden = !selected;
-  if (selected) {
-    mapLink.href = 'https://map.naver.com/p/search/' + encodeURIComponent(selected.query);
-    marker.style.left = selected.x + '%';
-    marker.style.top = selected.y + '%';
-  } else {
-    mapLink.removeAttribute('href');
-  }
+  if (selected) mapLink.href = 'https://map.naver.com/p/search/' + encodeURIComponent(selected.query);
+  else mapLink.removeAttribute('href');
   if (focus) $('[data-place="'+selectedPlace+'"]')?.focus({ preventScroll:true });
 }
 
@@ -616,11 +671,11 @@ locateBooths.addEventListener('click', () => {
 });
 
 $('#booth-search').addEventListener('input', () => renderPlaces());
-$('#booths .filter-row').addEventListener('click', event => {
+$('#booth-regions').addEventListener('click', event => {
   const target = event.target.closest('[data-region]');
   if (!target) return;
   region = target.dataset.region;
-  $$('#booths [data-region]').forEach(element => element.setAttribute('aria-pressed', String(element === target)));
+  $$('#booth-regions [data-region]').forEach(element => element.setAttribute('aria-pressed', String(element === target)));
   renderPlaces();
 });
 $('#location-results').addEventListener('click', event => {
@@ -630,6 +685,7 @@ $('#location-results').addEventListener('click', event => {
     renderPlaces(true);
   }
 });
+renderPlaces();
 
 const contactForm=$('#contact-form');
 const contactData=()=>Object.fromEntries(new FormData(contactForm));
@@ -672,68 +728,7 @@ function toggleMenu(open) {
 menu.addEventListener('click',()=>toggleMenu(menu.getAttribute('aria-expanded')==='false'));
 $('#nav-links').addEventListener('click',event=>{if(event.target.closest('a'))toggleMenu(false);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){toggleMenu(false);menu.focus();}});
-const pages = new Map($$('#main > [data-page]').map(page => [page.id,page]));
-const sectionLinks = $$('[data-section-link]');
-const siteTitle = document.title;
-let currentPage = '';
-let community = null;
-
-function pageForHash(hash) {
-  const id = hash.slice(1);
-  if (pages.has(id)) return id;
-  if (id.startsWith('community/')) return 'community';
-  if (hash.startsWith('#result=') || ['#mr-coach','#reference-coach'].includes(hash)) return 'coach';
-  if (/^#booth(?:-result)?=/.test(hash)) return 'booth-connect';
-  return 'top';
-}
-
-function showPage(hash, focus = false) {
-  const anchor = hash === '#booths' ? $('#booths') : null;
-  const id = anchor ? 'top' : pageForHash(hash);
-  const page = pages.get(id);
-  if (id === 'community') community?.show(hash);
-  const heading = document.getElementById((anchor ?? page).getAttribute('aria-labelledby'));
-  if (id !== currentPage) {
-    if (currentPage === 'coach') mrCoach.suspend();
-    currentPage = id;
-    for (const [key,view] of pages) view.hidden = key !== id;
-    for (const link of sectionLinks) {
-      if (link.hash === '#' + id) link.setAttribute('aria-current','page');
-      else link.removeAttribute('aria-current');
-    }
-  }
-  document.title = id === 'top' ? siteTitle : heading.textContent.trim() + ' | 보이스랩';
-  if (anchor) anchor.scrollIntoView({block:'start',behavior:'instant'});
-  else window.scrollTo({top:0,left:0,behavior:'instant'});
-  if (focus) heading.focus({preventScroll:true});
-}
-
-function navigateTo(id) {
-  const hash = '#' + id;
-  if (location.hash !== hash && (id !== 'top' || location.hash)) history.pushState(null,'',hash);
-  showPage(hash,true);
-}
-
-document.addEventListener('click', event => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest('a[href^="#"]');
-  if (!link || link.target || link.hasAttribute('download')) return;
-  const id = link.hash.slice(1);
-  if (id === 'main') {
-    event.preventDefault();
-    $('#main').focus();
-  } else if (pages.has(id) || id === 'booths' || id.startsWith('community/')) {
-    event.preventDefault();
-    navigateTo(id);
-  }
-});
-window.addEventListener('hashchange', () => {
-  showPage(location.hash,true);
-  const record = sharedRecord();
-  if (record) applyRecord(record);
-});
-showPage(location.hash);
-renderPlaces();
+window.addEventListener('hashchange',()=>{const record=sharedRecord();if(record)applyRecord(record);});
 const studio = initStudio({
   profile:activeProfile,
   play:playStudio,
@@ -746,29 +741,36 @@ const studio = initStudio({
     state.shift=shift;
     render();
     signal('추천 키를 적용했어요');
-    $('#key-picker').focus({preventScroll:true});
+    $('#stage-content [data-action="key:'+shift+'"]')?.focus({preventScroll:true});
   },
   redraw:drawChart,
 });
 const mrCoach=initMrCoach();
-const songLibrary=initSongLibrary((track,scroll)=>{
-  if (state.busy) return false;
-  if (Number.isInteger(track.original)) {
-    showOriginal(track.original);
-    resetCoach();
-    state.song=track.original;
-    go(0);
-  } else {
-    $('#reference-coach').hidden=true;
-    mrCoach.show(track);
-    if (scroll) $('#mr-title').focus({preventScroll:true});
+const songLibrary=initSongLibrary((track,picked)=>{
+  const original=Number.isInteger(track.original);
+  // 곡 찾기에서 지금 곡을 다시 고르면 하던 연습을 그대로 다시 보인다
+  const same=original ? !$('#reference-coach').hidden && state.song===track.original : $('#reference-coach').hidden && mrTrack===track.id;
+  if (!same) {
+    if (state.busy) return false;
+    if (original) {
+      showOriginal(track.original);
+      resetCoach();
+      state.song=track.original;
+      go(0);
+    } else {
+      $('#reference-coach').hidden=true;
+      mrCoach.show(track);
+      mrTrack=track.id;
+      markSong();
+    }
   }
-  if (scroll) $(Number.isInteger(track.original)?'#reference-coach':'#mr-coach').scrollIntoView({behavior:'smooth',block:'start'});
+  if (picked) openPicked();
 });
+$('#open-demo-song').addEventListener('click',()=>songLibrary.openDemo());
 const scoreboard = initScoreboard(startScorePractice);
 const booth = initBooth({
   copyText,
-  onImport() { showHistory(); updateHistoryCount(); scoreboard.refresh(); },
+  onImport() { showHistory(); scoreboard.refresh(); },
   onTerminalChange() { if (state.stage===3) render(); },
 });
 const coachingReviews = initCoachingReviews(activeProfile);
@@ -783,13 +785,20 @@ community = initMember(previousProfile=>{
   } else state.savedId = null;
   if (!state.busy) render();
   showHistory();
-  updateHistoryCount();
   booth.refresh();
 },(title,view,screen)=>{
-  coachingReviews.show(title,screen === 'song' && view === 'posts');
+  // 코칭 후기는 곡 게시판의 게시글 보기에서만 보인다
+  coachingReviews.show(title,screen==='song' && view==='posts');
   scoreboard.update(title,view);
-},navigateTo);
-if (currentPage === 'community') showPage(location.hash);
+},navigate);
+// 처음 열 때의 화면은 screens.js가 이 파일보다 먼저 보였다. 커뮤니티 주소로 열었으면 여기서 곡 게시판이나 게시글을 맞추고 탭 제목을 다시 쓴다
+if (currentScreen()==='community' && /^#community(\/|$)/.test(location.hash)) {
+  community.show(location.hash);
+  refreshTitle();
+}
 showHistory();
 const loaded=sharedRecord();
 if(loaded)applyRecord(loaded);else songLibrary.openDemo();
+// 시연곡 링크(#mr-coach)로 바로 열면 곡 찾기 대신 그 곡을 보인다. 첫 기록에도 보기를 적어 뒤로 가기가 맞게 한다
+if(/^#(mr-coach|reference-coach)$/.test(location.hash))workspace.dataset.view='song';
+rememberView();

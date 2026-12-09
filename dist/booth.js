@@ -1,6 +1,6 @@
 import { songs } from './audio.js';
 import { makeId, mergePracticeRecords, normalizeRecord, readLocal, writeLocal } from './practice-data.js';
-import { activeProfile, openAccount } from './member.js?v=20261209-1';
+import { activeProfile, openAccount } from './member.js?v=20261209-2';
 
 // Coordinates identify the stations used in the finder examples.
 export const places = [
@@ -97,7 +97,20 @@ export function initBooth({onImport,onTerminalChange,copyText}) {
   address.hash = '';
   address.search = '';
   terminal.elements.appAddress.value = address.href;
-  terminal.elements.booth.replaceChildren(...places.map(place => new Option(place.region+' · '+place.title,place.id)));
+  // 예시 부스는 목록 한 줄씩 고르는 라디오(10차 시안). 값은 전처럼 terminal.elements.booth로 읽고 쓴다
+  select('#booth-list').replaceChildren(...places.map((place,index) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    const name = document.createElement('span');
+    input.type = 'radio';
+    input.name = 'booth';
+    input.value = place.id;
+    input.required = true;
+    input.checked = index === 0;
+    name.textContent = place.region+' · '+place.title;
+    label.append(input,name);
+    return label;
+  }));
   let incoming = null;
   const pairedSession = () => {
     const profile = activeProfile();
@@ -111,16 +124,25 @@ export function initBooth({onImport,onTerminalChange,copyText}) {
     const current = valid && incoming.session;
     const pendingResult = current && incoming.record;
     const matching = matchesBoothSession(current,paired);
-    select('#booth-paired').textContent = paired
-      ? boothName(paired.booth)+' 연결됨 · '+time.format(paired.expires)+'까지'
-      : '연결된 부스 없음';
+    // 연결 상태는 큰 글자 한 줄, 그 아래 보조 줄에 사용 시간
+    select('#booth-paired').textContent = paired ? boothName(paired.booth)+' 연결됨' : '연결된 부스 없음';
+    select('#booth-paired-time').textContent = paired ? time.format(paired.expires)+'까지' : '';
+    select('#booth-paired-time').hidden = !paired;
     select('#booth-unpair').hidden = !paired;
     select('#booth-accept').hidden = !current || Boolean(pendingResult) || matching;
     select('#booth-import-result').hidden = !pendingResult || !matching;
-    select('#booth-pending').textContent = !current ? '' : pendingResult
-      ? boothName(current.booth)+' · '+songs[pendingResult.song].title+' · '+
-        (pendingResult.metrics.after.score === undefined ? '점수 없음' : pendingResult.metrics.after.score+'점')
-      : boothName(current.booth)+'에서 연결 요청을 받았어요';
+    // 받은 결과는 한 줄: 왼쪽에 부스 · 곡, 오른쪽에 점수
+    const pending = select('#booth-pending');
+    pending.classList.toggle('line',Boolean(pendingResult));
+    if (!current) pending.replaceChildren();
+    else if (pendingResult) {
+      const name = document.createElement('span');
+      const score = document.createElement('span');
+      name.textContent = boothName(current.booth)+' · '+songs[pendingResult.song].title;
+      score.className = 'ttl';
+      score.textContent = pendingResult.metrics.after.score === undefined ? '점수 없음' : pendingResult.metrics.after.score+'점';
+      pending.replaceChildren(name,score);
+    } else pending.textContent = boothName(current.booth)+'에서 연결 요청을 받았어요';
     select('#booth-pending-help').textContent = pendingResult && !matching
       ? '먼저 부스 화면의 연결 QR을 열어 같은 부스를 연결해 주세요'
       : current && !pendingResult && !matching ? '이 부스의 결과만 현재 프로필로 받을 수 있어요' : '';
