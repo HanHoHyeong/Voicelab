@@ -91,7 +91,7 @@ function renderAccount(profile) {
 
 function communityPost(post, profile, isOpen) {
   const id = safe(post.id);
-  const liked = Boolean(profile && post.likes.includes(profile.id));
+  const liked = post.likes.includes(likeOwner(profile));
   const comments = post.comments.map(comment =>
     '<li><b>' + safe(comment.author) + '</b><p>' + safe(comment.body) + '</p></li>').join('');
   const prompt = profile
@@ -102,26 +102,60 @@ function communityPost(post, profile, isOpen) {
     : '<span>예시 글</span>';
   return '<article class="community-post" data-post="' + id + '"><header><div class="post-meta"><span class="post-category">' +
     safe(post.category) + '</span>' + (post.song ? '<span>' + safe(post.song) + '</span>' : '') + '</div>' +
-    '<h3>' + safe(post.title) + '</h3><div class="post-meta"><span>' + safe(post.author) + '</span>' + time + '</div></header>' +
+    '<div class="post-meta"><span>' + safe(post.author) + '</span>' + time + '</div></header>' +
     '<p class="post-body">' + safe(post.body) + '</p><div class="post-reactions"><button class="chip" type="button" data-like="' +
     id + '" aria-pressed="' + liked + '">좋아요 <span>' + post.likes.length + '</span></button></div>' +
     '<details class="post-comments" data-comments' + (isOpen ? ' open' : '') + '><summary>댓글 ' + post.comments.length +
     '</summary>' + (comments ? '<ul>' + comments + '</ul>' : '<p>아직 댓글이 없어요</p>') + prompt + '</details></article>';
 }
 
-function initCommunity(onBrowse) {
+const songKey = title => title.normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase('ko-KR');
+const songRoute = title => 'community/song/' + encodeURIComponent(title);
+const postRoute = id => 'community/post/' + encodeURIComponent(id);
+const likeOwner = profile => profile?.id ?? 'browser-guest';
+
+function communityRoute(hash) {
+  const match = /^#community\/(song|post)\/([^/]+)$/.exec(hash);
+  if (match) {
+    try {
+      const value = decodeURIComponent(match[2]).trim();
+      if (value && value.length <= (match[1] === 'song' ? 60 : 128)) return {screen:match[1],value};
+    } catch {
+      return {screen:'home',value:''};
+    }
+  }
+  return {screen:'home',value:''};
+}
+
+function postTitles(entries, empty, showLikes = false) {
+  if (!entries.length) return '<p class="empty">' + empty + '</p>';
+  return '<ul class="community-post-list">' + entries.map(post =>
+    '<li><a href="#' + postRoute(post.id) + '"><strong>' + safe(post.title) + '</strong>' +
+    (showLikes ? '<span>좋아요 ' + post.likes.length + '</span>' : '') + '</a></li>'
+  ).join('') + '</ul>';
+}
+
+function initCommunity(onBrowse,navigateTo) {
   const feed = select('#community-feed');
   const filters = select('#community-filters');
   const composer = select('#community-form');
   const status = select('#community-status');
+  const detail = select('#community-detail');
+  const detailBody = select('#community-detail-body');
+  const detailStatus = select('#community-detail-status');
   const searchForm = select('#community-search-form');
   const songSearch = select('#community-song-search');
   const songResults = select('#community-song-results');
   const views = select('#community-views');
+  const recommendations = select('#community-recommendations');
+  const back = select('#community-back');
+  let currentHash = '';
+  let screen = 'home';
   let category = '';
   let selectedSong = '';
+  let selectedPost = '';
   let view = 'posts';
-  const songKey = title => title.normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase('ko-KR');
+
   function catalog() {
     const titles = new Map([demoSong,...songs].map(track => [songKey(track.title),track.title]));
     for (const post of posts()) {
@@ -132,64 +166,96 @@ function initCommunity(onBrowse) {
   const matches = () => catalog().filter(title => songKey(title).includes(songKey(songSearch.value)));
   function renderSearch() {
     const visible = matches();
-    songResults.innerHTML = visible.map(title => '<button type="button" class="chip" data-community-song="'+safe(title)+
-      '" aria-pressed="'+(songKey(title)===songKey(selectedSong))+'">'+safe(title)+'</button>').join('')+
-      (visible.length ? '' : '<span>검색에 맞는 곡이 없어요</span>');
+    songResults.innerHTML = visible.length
+      ? visible.map(title => '<a class="chip" href="#'+songRoute(title)+'">'+safe(title)+'</a>').join('')
+      : '<span>이 제목의 게시판을 열려면 곡 검색을 눌러 주세요</span>';
+  }
+
+  function renderDetail(post,profile) {
+    const draft = detailBody.querySelector('[data-comment-form]')?.elements.body.value;
+    const isOpen = detailBody.querySelector('details')?.open ?? false;
+    detailBody.innerHTML = post
+      ? communityPost(post,profile,isOpen)
+      : '<p class="empty">이 브라우저에서 게시글을 찾을 수 없어요</p>';
+    const commentForm = detailBody.querySelector('[data-comment-form]');
+    if (commentForm) commentForm.elements.body.value = draft ?? '';
   }
 
   function render(profile = activeProfile()) {
-    const open = new Set([...feed.querySelectorAll('details[open]')].map(item => item.closest('[data-post]').dataset.post));
-    const drafts = new Map([...feed.querySelectorAll('[data-comment-form]')].map(form => [form.dataset.commentForm, form.elements.body.value]));
-    const visible = posts().filter(post => (!category || post.category === category) &&
-      (!selectedSong || songKey(post.song ?? '') === songKey(selectedSong)));
-    feed.innerHTML = visible.length
-      ? visible.map(post => communityPost(post, profile, open.has(post.id))).join('')
-      : '<p class="empty">이 곡과 분류에 등록된 글이 없어요</p>';
-    for (const form of feed.querySelectorAll('[data-comment-form]')) {
-      form.elements.body.value = drafts.get(form.dataset.commentForm) ?? '';
+    const all = posts();
+    const post = screen === 'post' ? all.find(item => item.id === selectedPost) : null;
+    const atHome = screen === 'home';
+    const inSong = screen === 'song';
+    select('#community-title').textContent = post?.title ?? (inSong ? selectedSong : atHome ? '노래 커뮤니티' : '게시글');
+    select('#community-intro').hidden = !atHome;
+    back.hidden = atHome;
+    back.href = post?.song ? '#' + songRoute(post.song) : '#community';
+    back.textContent = post?.song ? '곡별 게시글 목록' : '커뮤니티 홈';
+    select('#community-search-panel').hidden = !atHome;
+    select('#community-song-menu').hidden = !inSong;
+    recommendations.hidden = !atHome;
+    select('#community-posts').hidden = screen === 'post' || view !== 'posts';
+    select('#community-scoreboard').hidden = !inSong || view === 'posts';
+    detail.hidden = screen !== 'post';
+
+    if (atHome) {
+      const popular = all.filter(item => item.likes.length > 0)
+        .sort((a,b) => b.likes.length - a.likes.length).slice(0,5);
+      select('#community-recommended-list').innerHTML = postTitles(popular,'좋아요를 받은 게시물이 여기에 표시돼요',true);
+      renderSearch();
     }
+    if (screen === 'post') {
+      renderDetail(post,profile);
+    } else {
+      const visible = atHome ? all : all.filter(item => songKey(item.song ?? '') === songKey(selectedSong) &&
+        (!category || item.category === category));
+      select('#community-list-title').textContent = atHome ? '최근 게시글' : '곡별 게시글';
+      feed.innerHTML = postTitles(visible,atHome ? '아직 등록된 게시글이 없어요' : '이 곡과 분류에 등록된 글이 없어요');
+    }
+    filters.hidden = !inSong;
     for (const button of filters.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.category === category));
     }
     composer.hidden = !profile;
     select('#community-sign-in').hidden = Boolean(profile);
-    composer.elements.song.readOnly = Boolean(selectedSong);
-    if (selectedSong) composer.elements.song.value = selectedSong;
-    select('#community-selected-song').textContent = selectedSong || '전체 곡';
-    select('#community-clear-song').hidden = !selectedSong;
-    select('#community-posts').hidden = view !== 'posts';
-    select('#community-scoreboard').hidden = view === 'posts';
+    composer.elements.song.readOnly = inSong;
+    if (inSong) composer.elements.song.value = selectedSong;
     for (const button of views.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.communityView === view));
     }
-    renderSearch();
-    onBrowse(selectedSong,view);
+    onBrowse(selectedSong,view,screen);
   }
 
-  function selectSong(title) {
-    selectedSong = title;
-    songSearch.value = title;
-    composer.elements.song.value = title;
+  function show(hash) {
+    if (hash === currentHash) return;
+    currentHash = hash;
+    const route = communityRoute(hash);
+    screen = route.screen;
+    selectedSong = screen === 'song'
+      ? (catalog().find(title => songKey(title) === songKey(route.value)) ?? route.value) : '';
+    selectedPost = screen === 'post' ? route.value : '';
     category = '';
+    view = 'posts';
+    songSearch.value = '';
+    composer.reset();
+    status.textContent = '';
+    detailStatus.textContent = '';
+    detailBody.replaceChildren();
     render();
   }
+
   songSearch.addEventListener('input',renderSearch);
   searchForm.addEventListener('submit',event => {
     event.preventDefault();
+    const query = songSearch.value.trim();
+    if (!query) return;
     const results = matches();
-    const exact = results.find(title => songKey(title) === songKey(songSearch.value));
-    if (exact || results.length === 1) return selectSong(exact ?? results[0]);
-    songResults.querySelector('button')?.focus();
-  });
-  songResults.addEventListener('click',event => {
-    const button = event.target.closest('[data-community-song]');
-    if (!button) return;
-    selectSong(button.dataset.communitySong);
-    songResults.querySelector('[aria-pressed="true"]')?.focus();
-  });
-  select('#community-clear-song').addEventListener('click',() => {
-    selectSong('');
-    songSearch.focus();
+    const exact = results.find(title => songKey(title) === songKey(query));
+    if (exact || results.length <= 1) {
+      navigateTo(songRoute(exact ?? results[0] ?? query));
+      return;
+    }
+    songResults.querySelector('a')?.focus();
   });
   views.addEventListener('click',event => {
     const next = event.target.closest('[data-community-view]')?.dataset.communityView;
@@ -198,12 +264,12 @@ function initCommunity(onBrowse) {
     render();
   });
 
-  function save(next, message) {
+  function save(next, message, feedback = status) {
     if (!writeLocal(communityKey, next)) {
-      status.textContent = '브라우저에 저장할 수 없어요';
+      feedback.textContent = '브라우저에 저장할 수 없어요';
       return false;
     }
-    status.textContent = message;
+    feedback.textContent = message;
     return true;
   }
 
@@ -237,23 +303,23 @@ function initCommunity(onBrowse) {
     render(profile);
   });
 
-  feed.addEventListener('click', event => {
+  detailBody.addEventListener('click', event => {
     if (event.target.closest('[data-community-login]')) return openAccount();
     const button = event.target.closest('[data-like]');
     if (!button) return;
     const profile = activeProfile();
-    if (!profile) return openAccount();
+    const owner = likeOwner(profile);
     const current = posts();
     const post = current.find(item => item.id === button.dataset.like);
     if (!post) return;
-    const liked = post.likes.includes(profile.id);
-    post.likes = liked ? post.likes.filter(id => id !== profile.id) : [...post.likes, profile.id];
-    if (!save(current, liked ? '좋아요를 취소했어요' : '좋아요를 눌렀어요')) return;
+    const liked = post.likes.includes(owner);
+    post.likes = liked ? post.likes.filter(id => id !== owner) : [...post.likes, owner];
+    if (!save(current, liked ? '좋아요를 취소했어요' : '좋아요를 눌렀어요',detailStatus)) return;
     render(profile);
-    [...feed.querySelectorAll('[data-like]')].find(item => item.dataset.like === post.id)?.focus();
+    detailBody.querySelector('[data-like]')?.focus();
   });
 
-  feed.addEventListener('submit', event => {
+  detailBody.addEventListener('submit', event => {
     const form = event.target.closest('[data-comment-form]');
     if (!form) return;
     event.preventDefault();
@@ -261,21 +327,22 @@ function initCommunity(onBrowse) {
     if (!profile) return openAccount();
     const body = form.elements.body.value.trim();
     if (!body || body.length > 300) {
-      status.textContent = '댓글을 1~300자로 입력해 주세요';
+      detailStatus.textContent = '댓글을 1~300자로 입력해 주세요';
       return;
     }
     const current = posts();
     const post = current.find(item => item.id === form.dataset.commentForm);
     if (!post) return;
     post.comments.push({ author: profile.name, body });
-    if (!save(current, '댓글을 등록했어요')) return;
+    if (!save(current, '댓글을 등록했어요',detailStatus)) return;
     form.reset();
     render(profile);
-    [...feed.querySelectorAll('[data-comment-form]')].find(item => item.dataset.commentForm === post.id)?.elements.body.focus();
+    detailBody.querySelector('[data-comment-form]')?.elements.body.focus();
   });
 
-  return render;
+  return {render,show};
 }
+
 
 function initOwnAccount(status,onSuccess) {
   const panel = select('#own-account');
@@ -395,7 +462,7 @@ function initOwnAccount(status,onSuccess) {
   };
 }
 
-export function initMember(onProfileChange,onBrowse) {
+export function initMember(onProfileChange,onBrowse,navigateTo) {
   const dialog = select('#account-dialog');
   const form = select('#account-form');
   const status = select('#account-status');
@@ -403,7 +470,7 @@ export function initMember(onProfileChange,onBrowse) {
   const loginButtons = [...document.querySelectorAll('[data-login-provider]')];
   const logout = select('#logout');
   const serverAvailable = ['http:','https:'].includes(location.protocol);
-  const renderCommunity = initCommunity(onBrowse);
+  const community = initCommunity(onBrowse,navigateTo);
   let previousProfile = activeProfile();
   let authRequest = 0;
   const ownAccount=initOwnAccount(status,async () => {
@@ -428,11 +495,11 @@ export function initMember(onProfileChange,onBrowse) {
     previousProfile = profile;
     if (changed) {
       select('#community-form').reset();
-      for (const form of select('#community-feed').querySelectorAll('[data-comment-form]')) form.reset();
+      for (const form of select('#community-detail-body').querySelectorAll('[data-comment-form]')) form.reset();
       select('#community-status').textContent = '';
     }
     renderAccount(profile);
-    renderCommunity(profile);
+    community.render(profile);
     if (changed) onProfileChange(previous);
   }
 
@@ -567,4 +634,5 @@ export function initMember(onProfileChange,onBrowse) {
     status.textContent = message;
     if (login==='success' && signedInAccount) completeLogin();
   });
+  return community;
 }

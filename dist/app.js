@@ -1,11 +1,11 @@
 import { songs, listen, capture, demoPoints, summarize, noteLabel, stamp } from './audio.js';
-import { activeProfile, initMember, openAccount, safe } from './member.js';
+import { activeProfile, initMember, openAccount, safe } from './member.js?v=20261209-1';
 import {
   exportPracticeRecords, makeId, mergePracticeRecords, practiceKey, practiceRecords,
   readLocal as read, readPracticeFile, storePracticeRecords, writeLocal as write,
 } from './practice-data.js';
-import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261207-3';
-import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js';
+import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-1';
+import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-1';
 import { initStudio } from './studio.js';
 import { initSongLibrary } from './catalog.js';
 import { initMrCoach } from './mr-coach.js?v=20261208-1';
@@ -676,10 +676,12 @@ const pages = new Map($$('#main > [data-page]').map(page => [page.id,page]));
 const sectionLinks = $$('[data-section-link]');
 const siteTitle = document.title;
 let currentPage = '';
+let community = null;
 
 function pageForHash(hash) {
   const id = hash.slice(1);
   if (pages.has(id)) return id;
+  if (id.startsWith('community/')) return 'community';
   if (hash.startsWith('#result=') || ['#mr-coach','#reference-coach'].includes(hash)) return 'coach';
   if (/^#booth(?:-result)?=/.test(hash)) return 'booth-connect';
   return 'top';
@@ -689,6 +691,7 @@ function showPage(hash, focus = false) {
   const anchor = hash === '#booths' ? $('#booths') : null;
   const id = anchor ? 'top' : pageForHash(hash);
   const page = pages.get(id);
+  if (id === 'community') community?.show(hash);
   const heading = document.getElementById((anchor ?? page).getAttribute('aria-labelledby'));
   if (id !== currentPage) {
     if (currentPage === 'coach') mrCoach.suspend();
@@ -698,8 +701,8 @@ function showPage(hash, focus = false) {
       if (link.hash === '#' + id) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
-    document.title = id === 'top' ? siteTitle : heading.textContent.trim() + ' | 보이스랩';
   }
+  document.title = id === 'top' ? siteTitle : heading.textContent.trim() + ' | 보이스랩';
   if (anchor) anchor.scrollIntoView({block:'start',behavior:'instant'});
   else window.scrollTo({top:0,left:0,behavior:'instant'});
   if (focus) heading.focus({preventScroll:true});
@@ -719,7 +722,7 @@ document.addEventListener('click', event => {
   if (id === 'main') {
     event.preventDefault();
     $('#main').focus();
-  } else if (pages.has(id) || id === 'booths') {
+  } else if (pages.has(id) || id === 'booths' || id.startsWith('community/')) {
     event.preventDefault();
     navigateTo(id);
   }
@@ -769,7 +772,7 @@ const booth = initBooth({
   onTerminalChange() { if (state.stage===3) render(); },
 });
 const coachingReviews = initCoachingReviews(activeProfile);
-initMember(previousProfile=>{
+community = initMember(previousProfile=>{
   historyGroup = 'all';
   syncForm.reset();
   syncStatus.textContent = '';
@@ -782,10 +785,11 @@ initMember(previousProfile=>{
   showHistory();
   updateHistoryCount();
   booth.refresh();
-},(title,view)=>{
-  coachingReviews.show(title,view === 'posts');
+},(title,view,screen)=>{
+  coachingReviews.show(title,screen === 'song' && view === 'posts');
   scoreboard.update(title,view);
-});
+},navigateTo);
+if (currentPage === 'community') showPage(location.hash);
 showHistory();
 const loaded=sharedRecord();
 if(loaded)applyRecord(loaded);else songLibrary.openDemo();
