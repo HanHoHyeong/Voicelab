@@ -1,6 +1,6 @@
 import { songs } from './audio.js';
 import { makeId, mergePracticeRecords, normalizeRecord, readLocal, writeLocal } from './practice-data.js';
-import { activeProfile, openAccount } from './member.js';
+import { activeProfile, openAccount } from './member.js?v=20261209-1';
 
 // Coordinates identify the stations used in the finder examples.
 export const places = [

@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261208-4">
+  <link rel="stylesheet" href="./design.css?v=20261209-1">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261208-4"></script>
+  <script type="module" src="./app.js?v=20261209-1"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -251,15 +251,24 @@
   </section>
 
   <section class="section member-section shell" id="community" data-page aria-labelledby="community-title" hidden>
-    <div class="heading"><h2 id="community-title" tabindex="-1">노래 커뮤니티</h2><p>곡을 선택해 코칭 후기와 별점을 보거나 점수를 비교해요</p></div>
-    <div class="member-panel song-browser">
+    <div class="heading">
+      <a class="text-button community-back" id="community-back" href="#community" hidden>커뮤니티 홈</a>
+      <h2 id="community-title" tabindex="-1">노래 커뮤니티</h2>
+      <p id="community-intro">곡을 검색해 게시글과 코칭 후기를 찾아보세요</p>
+    </div>
+    <div class="member-panel song-browser" id="community-search-panel">
       <form id="community-search-form" class="song-search">
         <label for="community-song-search">노래 제목</label>
-        <div class="song-search-field"><input id="community-song-search" name="song" type="search" placeholder="노래 제목으로 검색"><button class="btn btn-dark" type="submit">곡 검색</button></div>
+        <div class="song-search-field"><input id="community-song-search" name="song" type="search" maxlength="60" placeholder="노래 제목으로 검색"><button class="btn btn-dark" type="submit">곡 검색</button></div>
       </form>
       <div class="filter-row" id="community-song-results" aria-label="찾은 곡"></div>
+    </div>
+    <section class="member-panel" id="community-recommendations" aria-labelledby="community-recommendations-title">
+      <h3 id="community-recommendations-title">추천 게시물</h3>
+      <div id="community-recommended-list"></div>
+    </section>
+    <div class="member-panel song-browser" id="community-song-menu" hidden>
       <div class="song-browser-bottom">
-        <div><strong id="community-selected-song">전체 곡</strong><button class="text-button" id="community-clear-song" type="button" hidden>전체 곡 보기</button></div>
         <div id="community-views" class="filter-row" aria-label="곡별 메뉴">
           <button class="chip" type="button" data-community-view="posts" aria-pressed="true">게시글</button>
           <button class="chip" type="button" data-community-view="scores" aria-pressed="false">점수 비교</button>
@@ -267,6 +276,34 @@
         </div>
       </div>
     </div>
+    <div class="member-layout" id="community-posts">
+      <div class="member-panel">
+        <h3 id="community-list-title">최근 게시글</h3>
+        <div class="filter-row community-filters" id="community-filters" aria-label="게시글 분류" hidden>
+          <button class="chip" data-category="" aria-pressed="true" type="button">전체</button>
+          <button class="chip" data-category="연습 질문" aria-pressed="false" type="button">연습 질문</button>
+          <button class="chip" data-category="노래 추천" aria-pressed="false" type="button">노래 추천</button>
+          <button class="chip" data-category="연습 후기" aria-pressed="false" type="button">연습 후기</button>
+        </div>
+        <div id="community-feed"></div>
+      </div>
+      <aside class="member-panel compose-panel" aria-labelledby="compose-title">
+        <h3 id="compose-title">글 쓰기</h3>
+        <div id="community-sign-in"><button class="btn btn-outline" data-account-open type="button">로그인하고 참여하기</button></div>
+        <form id="community-form" class="member-form" hidden>
+          <label>분류<select name="category"><option>연습 질문</option><option>노래 추천</option><option>연습 후기</option></select></label>
+          <label>노래 제목 (선택)<input name="song" maxlength="60"></label>
+          <label>글 제목<input name="title" maxlength="80" required></label>
+          <label>내용<textarea name="body" maxlength="1200" rows="5" required></textarea></label>
+          <button class="btn btn-dark" type="submit">글 등록</button>
+        </form>
+        <p class="member-status" id="community-status" role="status"></p>
+      </aside>
+    </div>
+    <section id="community-detail" class="member-panel" aria-labelledby="community-title" hidden>
+      <div id="community-detail-body"></div>
+      <p class="member-status" id="community-detail-status" role="status"></p>
+    </section>
     <section class="member-layout coaching-reviews" id="coaching-reviews" aria-labelledby="coaching-reviews-title" hidden>
       <div class="member-panel">
         <h3 id="coaching-reviews-title">코칭 후기</h3>
@@ -294,29 +331,6 @@
         <p class="member-status" id="review-status" role="status"></p>
       </div>
     </section>
-    <div class="member-layout" id="community-posts">
-      <div class="member-panel">
-        <div class="filter-row community-filters" id="community-filters" aria-label="게시글 분류">
-          <button class="chip" data-category="" aria-pressed="true" type="button">전체</button>
-          <button class="chip" data-category="연습 질문" aria-pressed="false" type="button">연습 질문</button>
-          <button class="chip" data-category="노래 추천" aria-pressed="false" type="button">노래 추천</button>
-          <button class="chip" data-category="연습 후기" aria-pressed="false" type="button">연습 후기</button>
-        </div>
-        <div id="community-feed"></div>
-      </div>
-      <aside class="member-panel compose-panel" aria-labelledby="compose-title">
-        <h3 id="compose-title">글 쓰기</h3>
-        <div id="community-sign-in"><button class="btn btn-outline" data-account-open type="button">로그인하고 참여하기</button></div>
-        <form id="community-form" class="member-form" hidden>
-          <label>분류<select name="category"><option>연습 질문</option><option>노래 추천</option><option>연습 후기</option></select></label>
-          <label>노래 제목 (선택)<input name="song" maxlength="60"></label>
-          <label>글 제목<input name="title" maxlength="80" required></label>
-          <label>내용<textarea name="body" maxlength="1200" rows="5" required></textarea></label>
-          <button class="btn btn-dark" type="submit">글 등록</button>
-        </form>
-        <p class="member-status" id="community-status" role="status"></p>
-      </aside>
-    </div>
     <div class="member-panel scoreboard" id="community-scoreboard" hidden>
       <p class="empty" id="scoreboard-empty">기준 멜로디로 채점할 수 있는 곡을 선택하면 점수를 비교할 수 있어요</p>
       <div class="score-controls" id="score-controls" hidden>

@@ -196,6 +196,16 @@ input::placeholder, textarea::placeholder { color: #9baaa2; }
 .member-layout { gap: 12px; grid-template-columns: minmax(0,1.25fr) minmax(255px,.7fr); }
 .member-panel { padding: clamp(14px,2.1vw,23px); }
 
+
+.community-back { margin-bottom: 9px; }
+#community-recommendations { margin-top: 12px; }
+#community-recommendations h3, #community-list-title { font-size: 17px; }
+.community-post-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.community-post-list li + li { border-top: 1px solid var(--line); }
+.community-post-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 45px; padding: 7px 4px; overflow-wrap: anywhere; }
+.community-post-list a:hover { color: var(--lime); }
+.community-post-list a span { flex: none; color: var(--muted); font-size: 12px; }
+
 .coaching-reviews { margin-top: 12px; }
 .coaching-reviews h3 { font-size: 17px; }
 .review-summary { margin-top: 5px; font-weight: 750; color: var(--lime); }
