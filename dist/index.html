@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./design.css?v=20261209-1">
+  <link rel="stylesheet" href="./design.css?v=20261209-2">
   <script defer src="./assets/qrcode.js"></script>
-  <script type="module" src="./app.js?v=20261209-1"></script>
+  <script type="module" src="./app.js?v=20261209-2"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -96,8 +96,23 @@
             <button class="btn btn-dark" type="submit">검색</button>
           </div>
         </form>
+        <div class="song-library-filters">
+          <label for="song-library-genre">곡 모음
+            <select id="song-library-genre">
+              <option value="">전체 곡</option>
+              <option value="한국 발라드">한국 발라드</option>
+            </select>
+          </label>
+          <label for="song-library-year">발매연도
+            <select id="song-library-year">
+              <option value="">전체 연도</option>
+            </select>
+          </label>
+        </div>
+        <p id="song-library-coverage"></p>
         <p id="song-library-status" role="status"></p>
         <ul id="song-library-results" class="song-library-results" aria-label="선택할 수 있는 노래"></ul>
+        <button class="btn btn-dark song-library-more" id="song-library-more" type="button" aria-controls="song-library-results" hidden>곡 더 보기</button>
       </div>
       <section class="mr-coach" id="mr-coach" aria-labelledby="mr-title" hidden>
         <header class="mr-header">

@@ -7,7 +7,7 @@ import {
 import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-1';
 import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-1';
 import { initStudio } from './studio.js';
-import { initSongLibrary } from './catalog.js';
+import { initSongLibrary } from './catalog.js?v=20261209-2';
 import { initMrCoach } from './mr-coach.js?v=20261208-1';
 import { initCoachingReviews } from './coaching-reviews.js';
 

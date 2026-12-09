@@ -1,9 +1,12 @@
 import { songs } from './audio.js';
+import { koreanBallads } from './ballads.js';
 
 export const demoSong = {
   id:'mc-the-max-haengbokhaji-marayo',
   title:'행복하지 말아요',
   artist:'MC THE MAX',
+  year:2004,
+  genre:'한국 발라드',
   artistAliases:['M.C the MAX!','엠씨더맥스'],
   aliases:['45046'],
   video:'zGoP2GQor3k',
@@ -18,17 +21,23 @@ export const demoSong = {
 
 const catalog = [demoSong,...songs.map((song,original) => ({
   id:song.id,title:song.title,artist:'보이스랩 창작 연습곡',original,
-}))];
+})),...koreanBallads.slice().sort((a,b) => b.year-a.year)];
+const yearOptions = [...new Set(koreanBallads.map(song => song.year))].sort((a,b) => b-a);
+const pageSize = 24;
 const select = selector => document.querySelector(selector);
 const fold = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 let searchSequence = 0;
 
-export function findBuiltInSongs(query) {
+export function findBuiltInSongs(query, {genre = '', period = ''} = {}) {
   const words = query.trim().split(/\s+/).map(fold).filter(Boolean);
+  const firstYear = Number.parseInt(period,10);
+  const lastYear = firstYear + (period.endsWith('s') ? 9 : 0);
   return catalog.filter(song => {
-    const names = fold([song.title,song.artist,...(song.artistAliases ?? []),...(song.aliases ?? [])].join(' '));
-    const artistFirst = [song.artist,...(song.artistAliases ?? [])].map(artist => fold(artist+song.title));
-    return words.every(word => names.includes(word) || artistFirst.some(name => name.includes(word)));
+    if (genre && song.genre !== genre) return false;
+    if (period && !(song.year >= firstYear && song.year <= lastYear)) return false;
+    const artists = [song.artist,...(song.artistAliases ?? [])];
+    const names = fold([song.title,...artists,song.year,song.genre,...(song.aliases ?? [])].join(' '));
+    return words.every(word => names.includes(word) || artists.some(artist => fold(artist+song.title).includes(word)));
   });
 }
 
@@ -61,28 +70,74 @@ export function initSongLibrary(onSelect) {
   const input = select('#song-library-query');
   const results = select('#song-library-results');
   const status = select('#song-library-status');
+  const genre = select('#song-library-genre');
+  const year = select('#song-library-year');
+  const more = select('#song-library-more');
+  const coverage = select('#song-library-coverage');
   const cache = new Map();
   let shown = catalog;
+  let visible = pageSize;
   let selected = '';
   let searchId = 0;
 
-  function render(list,message = '') {
+  const decades = new Map();
+  for (const releaseYear of yearOptions) {
+    const decade = Math.floor(releaseYear / 10) * 10;
+    if (!decades.has(decade)) {
+      const group = document.createElement('optgroup');
+      group.label = decade+'년대';
+      group.append(new Option(decade+'년대 전체',decade+'s'));
+      decades.set(decade,group);
+      year.append(group);
+    }
+    decades.get(decade).append(new Option(releaseYear+'년',String(releaseYear)));
+  }
+  coverage.textContent = yearOptions.at(-1)+'–'+yearOptions[0]+'년 한국 발라드 대표곡 '+(koreanBallads.length+1)+'곡';
+
+  function render(list,message = '',limit = pageSize) {
     shown = list;
-    results.replaceChildren(...list.map(song => {
+    visible = limit;
+    results.replaceChildren(...list.slice(0,visible).map(song => {
       const item = document.createElement('li');
       const button = document.createElement('button');
       const title = document.createElement('strong');
       const artist = document.createElement('small');
+      const badges = document.createElement('span');
+      const accompaniment = document.createElement('span');
+      const scoring = document.createElement('span');
+      const hasScoring = Number.isInteger(song.original);
       title.textContent = song.title;
-      artist.textContent = song.artist || '제목으로 연습 시작';
-      button.append(title,artist);
+      artist.textContent = [song.artist || '제목으로 연습 시작',song.year && song.year+'년'].filter(Boolean).join(' · ');
+      accompaniment.textContent = song.video || hasScoring ? '반주 연결' : '반주 찾아 연습';
+      accompaniment.classList.toggle('is-supported',Boolean(song.video) || hasScoring);
+      scoring.textContent = hasScoring ? '음정 채점' : '채점 미지원';
+      scoring.classList.toggle('is-supported',hasScoring);
+      badges.className = 'song-library-badges';
+      badges.append(accompaniment,scoring);
+      button.append(title,artist,badges);
       button.type = 'button';
       button.dataset.song = song.id;
       button.setAttribute('aria-pressed',String(song.id===selected));
       item.append(button);
       return item;
     }));
-    status.textContent = message;
+    if (limit===pageSize) results.scrollTop = 0;
+    more.hidden = list.length <= visible;
+    status.textContent = [list.length ? '검색 결과 '+list.length+'곡' : '',message].filter(Boolean).join(' · ');
+  }
+
+  function currentFilters() {
+    return {genre:genre.value,period:year.value};
+  }
+
+  function updateResults() {
+    searchId++;
+    const filters = currentFilters();
+    const local = findBuiltInSongs(input.value,filters);
+    const emptyMessage = filters.genre || filters.period
+      ? '선택한 조건에 해당하는 곡이 없어요'
+      : '검색을 누르면 외부 곡 목록에서 찾아요';
+    render(local,local.length ? '' : emptyMessage);
   }
 
   function updateSelection(id) {
@@ -104,17 +159,21 @@ export function initSongLibrary(onSelect) {
     const song = shown.find(item => item.id===button?.dataset.song);
     if (song) activate(song,true);
   });
-  input.addEventListener('input',() => {
-    searchId++;
-    const local = findBuiltInSongs(input.value);
-    render(local,local.length ? '' : '검색을 누르면 외부 음원 목록에서 찾아요');
+  input.addEventListener('input',updateResults);
+  genre.addEventListener('change',updateResults);
+  year.addEventListener('change',updateResults);
+  more.addEventListener('click',() => {
+    const firstNew = visible;
+    render(shown,'',visible+pageSize);
+    results.children[firstNew]?.querySelector('button').focus();
   });
   form.addEventListener('submit',async event => {
     event.preventDefault();
     const query = input.value.trim();
     const id = ++searchId;
-    const local = findBuiltInSongs(query);
-    if (!query) return render(local);
+    const filters = currentFilters();
+    if (!query || filters.genre || filters.period) return updateResults();
+    const local = findBuiltInSongs(query,filters);
     const custom = {id:'custom-'+query,title:query,artist:''};
     render(local,'외부 음원 목록에서 찾는 중');
     try {
