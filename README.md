@@ -1,5 +1,9 @@
 # 보이스랩
 
+**팀 바로가기:** [브라우저에서 코드 편집](https://github.dev/HanHoHyeong/Voicelab) · [변경 요청(PR)](https://github.com/HanHoHyeong/Voicelab/pulls) · [배포된 앱](https://hanhohyeong.github.io/Voicelab/)
+
+조원은 각자 브랜치에서 수정한 뒤 Pull Request를 열어 공유합니다. `dist/` 변경이 `main`에 합쳐지면 기존 앱 주소에 자동 배포됩니다. [배포 상태 확인](https://github.com/HanHoHyeong/Voicelab/actions/workflows/pages.yml)
+
 보이스랩은 휴대폰과 컴퓨터에서 이용하는 발표용 노래 코칭 웹앱입니다. 부스와 반주기는 제작 전이며 코칭과 부스 연결 과정을 브라우저에서 시연할 수 있습니다.
 
 ## 실행
@@ -134,8 +138,8 @@ node server.mjs
 저장소를 복제한 뒤 프로젝트 폴더에서 아래 명령으로 앱을 실행합니다. 브라우저에서 http://127.0.0.1:4173 을 엽니다. 실행에는 Node.js가 필요합니다.
 
 ~~~bash
-git clone https://github.com/HanHoHyeong/voicelab-team.git
-cd voicelab-team
+git clone https://github.com/HanHoHyeong/Voicelab.git
+cd Voicelab
 node server.mjs
 ~~~
 
