@@ -1,16 +1,16 @@
-// ?v=는 배포 뒤 예전 파일을 쓰지 않게 한다. 같은 모듈은 어디서 불러오든 같은 값이어야 하나로 돈다(member.js는 booth.js, scoreboard.js도 불러온다)
-import { currentScreen, navigate, refreshTitle } from './screens.js?v=20261209-2';
+// ?v=는 배포 뒤 예전 파일을 쓰지 않게 한다. 같은 모듈은 어디서 불러오든 같은 값이어야 하나로 돈다(member.js는 booth.js, scoreboard.js도, catalog.js는 member.js도 불러온다)
+import { currentScreen, navigate, refreshTitle } from './screens.js?v=20261209-3';
 import { songs, listen, capture, demoPoints, summarize, noteLabel, stamp } from './audio.js';
-import { activeProfile, initMember, openAccount, safe } from './member.js?v=20261209-2';
+import { activeProfile, initMember, openAccount, safe } from './member.js?v=20261209-3';
 import {
   exportPracticeRecords, makeId, mergePracticeRecords, practiceKey, practiceRecords,
   readLocal as read, readPracticeFile, storePracticeRecords, writeLocal as write,
 } from './practice-data.js';
-import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-2';
-import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-2';
-import { initStudio } from './studio.js?v=20261209-2';
-import { initSongLibrary } from './catalog.js';
-import { initMrCoach } from './mr-coach.js?v=20261209-2';
+import { canSendBoothResult, initBooth, places, showQr } from './booth.js?v=20261209-3';
+import { conditionLabel, finishDuel, initScoreboard } from './scoreboard.js?v=20261209-3';
+import { initStudio } from './studio.js?v=20261209-3';
+import { initSongLibrary } from './catalog.js?v=20261209-3';
+import { initMrCoach } from './mr-coach.js?v=20261209-3';
 import { initCoachingReviews } from './coaching-reviews.js';
 
 const $ = selector => document.querySelector(selector);

@@ -1,6 +1,6 @@
 import { songs } from './audio.js';
 import { makeId, practiceRecords, readLocal, writeLocal } from './practice-data.js';
-import { activeProfile, openAccount, safe } from './member.js?v=20261209-2';
+import { activeProfile, openAccount, safe } from './member.js?v=20261209-3';
 
 const scoreKey = 'voicelab.song-scores.v1';
 const duelKey = 'voicelab.duels.v1';

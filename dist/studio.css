@@ -11,16 +11,23 @@
 /* ===== 곡 찾기 ===== */
 .song-library-search{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-4)}
 .song-library-search input{flex:1;width:100%}
-#song-library-status{margin-top:var(--space-2);color:var(--text-muted);font-size:var(--text-2)}
-#song-library-status:empty{display:none}
+/* 곡 모음과 발매연도(한 줄 두 개), 그 아래 곡 수와 상태 문장 */
+.song-library-filters{margin-top:var(--space-2)}
+#song-library-coverage,#song-library-status{margin-top:var(--space-2);color:var(--text-muted);font-size:var(--text-2)}
+#song-library-coverage:empty,#song-library-status:empty{display:none}
 /* 찾은 곡은 목록의 한 줄로. 고른 줄은 왼쪽 2px 세로줄과 굵은 글자 */
 .song-library-results{display:grid;margin:var(--space-3) 0 0;padding:0;list-style:none}
 .song-library-results:empty{margin:0}
-.song-library-results button{display:grid;align-content:center;gap:var(--space-0-5);width:100%;min-height:56px;padding:var(--space-2) 0 var(--space-2) var(--space-3);border:0;border-radius:0;background:none;color:var(--text);text-align:left;overflow-wrap:anywhere}
+.song-library-results button{display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;gap:var(--space-0-5) 0;width:100%;min-height:56px;padding:var(--space-2) 0 var(--space-2) var(--space-3);border:0;border-radius:0;background:none;color:var(--text);text-align:left;overflow-wrap:anywhere}
 .song-library-results button[aria-pressed="true"]{box-shadow:inset var(--mark) 0 0 var(--text)}
-.song-library-results strong{font-size:var(--text-3);font-weight:var(--weight-regular)}
+.song-library-results strong{flex-basis:100%;font-size:var(--text-3);font-weight:var(--weight-regular)}
 .song-library-results button[aria-pressed="true"] strong{font-weight:var(--weight-semibold)}
 .song-library-results small{color:var(--text-muted);font-size:var(--text-2)}
+/* 반주 연결과 음정 채점은 되는 곡에만 가수 · 연도 뒤에 같은 글자로 잇는다. 줄마다 붙는 표(태그)는 두지 않는다 */
+.song-library-badges{display:flex;color:var(--text-muted);font-size:var(--text-2)}
+.song-library-badges>:not(.is-supported){display:none}
+.song-library-badges>span::before{content:"\00a0·\00a0"}
+.song-library-more{margin-top:var(--space-2)}
 
 /* ===== 고른 곡의 머리: 가수(보조 글자) 위에 곡 제목, 또는 곡 제목 아래 곡 정보 ===== */
 .song-head .lab+.song-title{margin-top:0}

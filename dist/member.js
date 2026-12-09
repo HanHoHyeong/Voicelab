@@ -1,4 +1,4 @@
-import { demoSong } from './catalog.js';
+import { demoSong } from './catalog.js?v=20261209-3';
 import { makeId, readLocal, writeLocal } from './practice-data.js';
 import { songs } from './audio.js';
 

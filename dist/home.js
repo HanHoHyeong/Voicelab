@@ -1,8 +1,8 @@
 // 소개 홈(11차 시안): 첫 화면 그림과 장면 바꾸기, 연습 방법 구역의 붙는 화면, 들어올 때 한 번 나타나기, 왼쪽 구간 이동.
 // 화면에 붙잡아 두는 곳은 첫 화면과 연습 방법 두 곳뿐이다. 움직임 줄이기 설정이면 붙잡지 않고 세 단계를 끝 모습으로 쌓는다.
 // 설치한 웹앱은 홈을 보이지 않으니(screens.js) 아무것도 하지 않는다.
-import './hero-rings.js?v=20261209-2';
-import { installed } from './screens.js?v=20261209-2';
+import './hero-rings.js?v=20261209-3';
+import { installed } from './screens.js?v=20261209-3';
 
 const home = document.getElementById('home');
 if (home && !installed && window.VoicelabHero2) start();
