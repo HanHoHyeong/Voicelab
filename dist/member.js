@@ -1,4 +1,4 @@
-import { demoSong } from './catalog.js';
+import { demoSong } from './catalog.js?v=20261209-3';
 import { makeId, readLocal, writeLocal } from './practice-data.js';
 import { songs } from './audio.js';
 
@@ -95,18 +95,18 @@ function communityPost(post, profile, isOpen) {
   const comments = post.comments.map(comment =>
     '<li><b>' + safe(comment.author) + '</b><p>' + safe(comment.body) + '</p></li>').join('');
   const prompt = profile
-    ? '<form class="community-comment" data-comment-form="' + id + '"><label class="sr-only" for="comment-' + id + '">댓글 내용</label><input id="comment-' + id + '" name="body" maxlength="300" placeholder="댓글을 남겨보세요" required><button class="btn btn-outline" type="submit">등록</button></form>'
+    ? '<form class="community-comment" data-comment-form="' + id + '"><label class="sr-only" for="comment-' + id + '">댓글 내용</label><input id="comment-' + id + '" name="body" maxlength="300" placeholder="댓글을 남겨보세요" required><button class="btn btn-end" type="submit">등록</button></form>'
     : '<button type="button" class="text-button" data-community-login>로그인하고 댓글 달기</button>';
   const time = post.createdAt
     ? '<time datetime="' + safe(post.createdAt) + '">' + dateFormat.format(new Date(post.createdAt)) + '</time>'
-    : '<span>예시 글</span>';
-  return '<article class="community-post" data-post="' + id + '"><header><div class="post-meta"><span class="post-category">' +
-    safe(post.category) + '</span>' + (post.song ? '<span>' + safe(post.song) + '</span>' : '') + '</div>' +
-    '<div class="post-meta"><span>' + safe(post.author) + '</span>' + time + '</div></header>' +
-    '<p class="post-body">' + safe(post.body) + '</p><div class="post-reactions"><button class="chip" type="button" data-like="' +
-    id + '" aria-pressed="' + liked + '">좋아요 <span>' + post.likes.length + '</span></button></div>' +
-    '<details class="post-comments" data-comments' + (isOpen ? ' open' : '') + '><summary>댓글 ' + post.comments.length +
-    '</summary>' + (comments ? '<ul>' + comments + '</ul>' : '<p>아직 댓글이 없어요</p>') + prompt + '</details></article>';
+    : '예시 글';
+  // 10차 시안: 분류 · 곡 · 글쓴이와 때를 한 줄에, 본문, 그 아래 좋아요와 댓글. 글 제목은 게시글 화면의 제목으로 보인다
+  return '<article class="community-post" data-post="' + id + '"><p class="post-meta"><span>' + safe(post.category) + '</span>' +
+    (post.song ? '<span>' + safe(post.song) + '</span>' : '') + '<span>' + safe(post.author) + ' · ' + time + '</span></p>' +
+    '<p class="post-body">' + safe(post.body) + '</p>' +
+    '<div class="post-foot"><button class="post-like" type="button" data-like="' + id + '" aria-pressed="' + liked + '">좋아요 <span>' +
+    post.likes.length + '</span></button><details class="post-comments" data-comments' + (isOpen ? ' open' : '') + '><summary>댓글 ' +
+    post.comments.length + '</summary>' + (comments ? '<ul>' + comments + '</ul>' : '<p>아직 댓글이 없어요</p>') + prompt + '</details></div></article>';
 }
 
 const songKey = title => title.normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase('ko-KR');
@@ -149,6 +149,10 @@ function initCommunity(onBrowse,navigateTo) {
   const views = select('#community-views');
   const recommendations = select('#community-recommendations');
   const back = select('#community-back');
+  // 1000 아래는 글 쓰기를 따로 연다(10차 시안 '폰 · 글 쓰기'). 연 상태는 이 페이지에서 쌓은 기록의 표시로 안다
+  const page = select('#community');
+  const pageMark = String(Date.now());
+  const composeOpen = () => history.state?.community === pageMark;
   let currentHash = '';
   let screen = 'home';
   let category = '';
@@ -164,11 +168,12 @@ function initCommunity(onBrowse,navigateTo) {
     return [...titles.values()];
   }
   const matches = () => catalog().filter(title => songKey(title).includes(songKey(songSearch.value)));
+  // 찾은 곡은 곡 게시판으로 가는 글자 링크를 고르기 줄처럼 나란히 둔다
   function renderSearch() {
     const visible = matches();
     songResults.innerHTML = visible.length
-      ? visible.map(title => '<a class="chip" href="#'+songRoute(title)+'">'+safe(title)+'</a>').join('')
-      : '<span>이 제목의 게시판을 열려면 곡 검색을 눌러 주세요</span>';
+      ? visible.map(title => '<a href="#'+songRoute(title)+'">'+safe(title)+'</a>').join('')
+      : '<span class="empty">이 제목의 게시판을 열려면 곡 검색을 눌러 주세요</span>';
   }
 
   function renderDetail(post,profile) {
@@ -187,7 +192,6 @@ function initCommunity(onBrowse,navigateTo) {
     const atHome = screen === 'home';
     const inSong = screen === 'song';
     select('#community-title').textContent = post?.title ?? (inSong ? selectedSong : atHome ? '노래 커뮤니티' : '게시글');
-    select('#community-intro').hidden = !atHome;
     back.hidden = atHome;
     back.href = post?.song ? '#' + songRoute(post.song) : '#community';
     back.textContent = post?.song ? '곡별 게시글 목록' : '커뮤니티 홈';
@@ -227,6 +231,8 @@ function initCommunity(onBrowse,navigateTo) {
   }
 
   function show(hash) {
+    // 다른 화면에 갔다가 돌아오면 글 쓰기를 연 상태도 기록에 맞춘다
+    page.dataset.view = composeOpen() ? 'write' : 'feed';
     if (hash === currentHash) return;
     currentHash = hash;
     const route = communityRoute(hash);
@@ -262,6 +268,35 @@ function initCommunity(onBrowse,navigateTo) {
     if (!next) return;
     view = next;
     render();
+  });
+
+  // 글 쓰기는 뒤로 가기, 글 등록, 메뉴의 커뮤니티 다시 누르기로 닫는다
+  function openCompose() {
+    if (page.dataset.view === 'write') return;
+    page.dataset.view = 'write';
+    history.pushState({...history.state, community:pageMark}, '', location.href);
+    window.scrollTo(0,0);
+    select('#compose-title').focus({preventScroll:true});
+  }
+  function closeCompose() {
+    if (page.dataset.view !== 'write') return;
+    if (composeOpen()) return history.back();
+    page.dataset.view = 'feed';
+  }
+  select('#community-write').addEventListener('click', openCompose);
+  window.addEventListener('popstate', () => {
+    const next = composeOpen() ? 'write' : 'feed';
+    if (page.dataset.view === next) return;
+    page.dataset.view = next;
+    if (page.hidden) return;
+    window.scrollTo(0,0);
+    select(next === 'write' ? '#compose-title' : '#community-title').focus({preventScroll:true});
+  });
+  // 메뉴의 커뮤니티를 다시 누르면 글 쓰기를 닫고, 글 목록에서는 곡 게시판이나 게시글에서 커뮤니티 홈으로 간다
+  document.addEventListener('screen:reselect', event => {
+    if (event.detail !== 'community') return;
+    if (page.dataset.view === 'write') closeCompose();
+    else if (screen !== 'home') navigateTo('community');
   });
 
   function save(next, message, feedback = status) {
@@ -301,6 +336,7 @@ function initCommunity(onBrowse,navigateTo) {
     composer.reset();
     category = '';
     render(profile);
+    closeCompose();
   });
 
   detailBody.addEventListener('click', event => {

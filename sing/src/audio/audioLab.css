@@ -1,0 +1,168 @@
+/* 오디오 실험실 화면. 색·간격은 styles/tokens.css의 토큰만 쓴다. */
+.audio-lab {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.audio-lab__header h1 {
+  margin: 0;
+}
+
+.audio-lab__header p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+
+.audio-lab__panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.audio-lab__panel h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.audio-lab__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.audio-lab__field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.audio-lab__field strong,
+.audio-lab__status strong,
+.audio-lab__pitch strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-lab__field--slider {
+  flex: 1 1 180px;
+}
+
+.audio-lab__field--wide input,
+.audio-lab__field--slider input {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+.audio-lab__field select {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.audio-lab__button {
+  padding: var(--space-2) var(--space-4);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.audio-lab__button:hover:not(:disabled) {
+  border-color: var(--text-muted);
+}
+
+.audio-lab__button:focus-visible,
+.audio-lab__field select:focus-visible,
+.audio-lab__field input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.audio-lab__button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.audio-lab__button--primary {
+  color: var(--on-text);
+  background: var(--text);
+  border-color: var(--text);
+  font-weight: 700;
+}
+
+.audio-lab__stepper {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.audio-lab__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.audio-lab__badge {
+  padding: 0 var(--space-2);
+  color: var(--bg);
+  background: var(--text);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.audio-lab__badge[hidden] {
+  display: none;
+}
+
+.audio-lab__pitch {
+  min-width: 9em;
+  color: var(--text-muted);
+}
+
+.audio-lab__pitch strong {
+  font-size: 1.5rem;
+}
+
+.audio-lab__meter {
+  display: inline-block;
+  width: 160px;
+  height: var(--space-3);
+  overflow: hidden;
+  background: var(--track);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.audio-lab__meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+
+.audio-lab__readout {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.audio-lab__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.audio-lab__error {
+  margin: 0;
+  color: var(--warn);
+}
