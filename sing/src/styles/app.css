@@ -1,0 +1,104 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  /* 본문 글자 크기. 폰 15, 컴퓨터 16, 부스 28(토큰이 기기에 따라 바뀐다) */
+  font-size: var(--text-3);
+  line-height: var(--leading-body);
+  /* 한국어는 낱말 가운데서 줄을 바꾸지 않는다(docs/design/DESIGN.md 4절 줄바꿈).
+     낱말 하나가 칸보다 길 때만 그 안에서 바꿔 옆 칸으로 넘치지 않게 한다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* 앱 메뉴(머리). 높이는 폰 52·컴퓨터 72(--header-h), 좌우 여백은 화면 여백과 같다. 칸막이 선 없이 간격으로 나눈다 */
+.app-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--header-h);
+  padding: 0 var(--page-x);
+  /* 좁은 화면에서는 메뉴 글자를 꺾지 않고 옆으로 민다. 스크롤 막대는 감춘다 */
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.app-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.app-nav__brand {
+  margin-right: var(--space-2);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+
+.app-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.app-nav a:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+/* 지금 화면은 굵은 글자색만(밑줄·바탕 없음. docs/design/DESIGN.md 5절의 폰 아래 메뉴와 같은 규칙) */
+.app-nav a[aria-current='page'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* 부스에는 머리와 아래 메뉴가 없다(--header-h 0) */
+[data-device='booth'] .app-nav {
+  display: none;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 아직 구현 전인 화면의 자리표시 */
+.placeholder {
+  padding: var(--space-8);
+  color: var(--text-muted);
+}
+
+.placeholder h1 {
+  margin-top: 0;
+  color: var(--text);
+}

@@ -16,6 +16,20 @@ npm start
 
 브라우저에서 http://127.0.0.1:4173 을 엽니다. 다른 포트가 필요하면 `PORT` 환경 변수를 지정하세요. 마이크 모드는 HTTPS 또는 로컬 서버에서 사용합니다. 요청 시 브라우저의 마이크 권한을 허용하고, 스피커 소리가 측정에 섞이지 않도록 헤드폰을 권장합니다.
 
+## 노래 화면 (sing/)
+
+곡 선택, 노래 화면과 구간 반복, 음역 테스트와 키 추천, 카메라 자세 체크는 `sing/` 폴더의 별도 앱(React + TypeScript + Vite)입니다. 빌드하면 `dist/sing/`에 생기고 http://127.0.0.1:4173/sing/ 에서 열립니다. `dist/sing/`은 빌드 결과라 저장소에 올리지 않습니다.
+
+Node.js 22 이상이 필요합니다. 처음 한 번 패키지를 설치한 뒤 빌드합니다.
+
+```bash
+npm --prefix sing ci
+npm run build:sing
+npm start
+```
+
+노래 화면만 고칠 때는 `sing/`에서 `npm run dev`로 개발 서버를 띄웁니다. 구조와 규칙은 `sing/CLAUDE.md`와 `sing/docs/PLAN.md`에 있습니다. `npm run build`는 노래 화면을 먼저 빌드한 뒤 배포용 Worker를 만듭니다.
+
 ## 로그인 연결
 
 카카오·네이버·Google 개발자 콘솔에서 웹 애플리케이션을 등록합니다. AUTH_ORIGIN에 운영 주소를 지정하고 다음 경로를 해당 서비스의 콜백 URL로 등록합니다.
@@ -29,7 +43,7 @@ npm start
 
 카카오의 클라이언트 ID에는 REST API 키를 사용합니다. 보이스랩 계정은 Twilio Verify에서 SMS와 SendGrid 이메일 인증을 연결합니다. 이용할 국가의 SMS 발송 권한을 설정합니다. 인증을 마치면 닉네임이 저장되고 이후 같은 이메일이나 휴대폰 번호로 로그인할 수 있습니다.
 
-`AUTH_SESSION_SECRET`과 `AUTH_ACCOUNT_SECRET`에는 각각 독립적인 무작위 값을 사용합니다. `AUTH_ACCOUNT_SECRET`은 가입한 계정을 찾는 데 쓰므로 첫 회원가입 이후 같은 값을 유지합니다. 서버 설정 이름은 `.env.example`에서 확인할 수 있습니다. 운영에서는 서버 비밀 설정에 값을 넣고 `node build-site.mjs`로 배포용 Worker를 빌드합니다. 가입 데이터와 인증 요청 제한은 `DB` 바인딩에 저장합니다. 첫 배포에서는 `drizzle/0000_auth_accounts.sql`을 적용합니다.
+`AUTH_SESSION_SECRET`과 `AUTH_ACCOUNT_SECRET`에는 각각 독립적인 무작위 값을 사용합니다. `AUTH_ACCOUNT_SECRET`은 가입한 계정을 찾는 데 쓰므로 첫 회원가입 이후 같은 값을 유지합니다. 서버 설정 이름은 `.env.example`에서 확인할 수 있습니다. 운영에서는 서버 비밀 설정에 값을 넣고 `npm run build`로 배포용 Worker를 빌드합니다(노래 화면을 먼저 빌드하므로 처음 한 번 `npm --prefix sing ci`가 필요합니다). 가입 데이터와 인증 요청 제한은 `DB` 바인딩에 저장합니다. 첫 배포에서는 `drizzle/0000_auth_accounts.sql`을 적용합니다.
 
 로컬에서 자체 계정을 사용하려면 Node.js 22.13 이상에서 AUTH_DB_PATH를 쓰기 가능한 SQLite 파일로 지정하고 서버 설정을 주입해 node server.mjs를 실행합니다. 로컬 서버는 첫 실행 때 계정 테이블을 초기화합니다. OAuth 개발자 콘솔에 등록할 주소와 AUTH_ORIGIN 및 브라우저에서 여는 주소가 일치해야 합니다.
 
@@ -172,5 +186,6 @@ git switch -c feat/my-feature
 - `dist/audio.js` · 창작곡·합성음·마이크·점수 계산
 - `dist/assets/` · 콘셉트 이미지와 QR 생성 코드
 - `server.mjs` · 로컬 미리보기
+- `sing/` · 노래 화면 앱의 소스(곡 선택·노래 화면·음역대·자세 카메라·오디오 엔진)
 
 부스 이미지는 완공 실물이 아닌 콘셉트 이미지입니다. QR Code Generator는 Kazuhiko Arase의 MIT 라이선스 자료를 포함합니다. 자세한 조건은 `dist/assets/qrcode-LICENSE.txt`에 있습니다.

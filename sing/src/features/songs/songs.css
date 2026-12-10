@@ -1,0 +1,216 @@
+/* 곡 선택 화면(10차 시안 "1. 곡 선택"). 색·간격·크기는 styles/tokens.css의 토큰만 쓴다. */
+
+.songs {
+  /* 넓은 화면의 길이·빠르기·음역 칸 너비. 본문 글자 크기에 따라 컴퓨터 136px, 부스 238px(시안 240) */
+  --songs-col: calc(var(--text-3) * 8.5);
+
+  padding: var(--space-6) var(--page-x) var(--space-8);
+}
+
+.songs :focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+.songs-head__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.songs-head h1 {
+  margin: 0;
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+}
+
+.songs-head__count {
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 입력칸: 높이 48, 보조 글자색 1px 테두리, 모서리 6, 안쪽 좌우 12(docs/design/DESIGN.md 5절) */
+.songs-search {
+  display: block;
+  width: 100%;
+  height: var(--control);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-3);
+  border: var(--line) solid var(--text-muted);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-3);
+}
+
+.songs-search::placeholder {
+  color: var(--text-muted);
+}
+
+/* 머리줄은 넓은 화면에만(폰은 정보가 가수 아래 한 줄이라 칸이 없다) */
+.songs-cols {
+  display: none;
+}
+
+.songs-list {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 목록의 한 줄: 커버, 이름과 가수, (넓은 화면) 칸 셋. 줄 사이에 선 없음. 고른 곡은 왼쪽 세로줄(docs/design/DESIGN.md 5절) */
+.songs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 세로줄은 배경 그림으로 긋는다. 안쪽 그림자(inset box-shadow)로 그으면 배율 150% 같은 화면에서 반대쪽 가장자리에 가는 선이 남는다 */
+.songs-row[aria-current='true'] {
+  background: linear-gradient(var(--text), var(--text)) left top / var(--mark) 100% no-repeat;
+}
+
+/* 커버 48(부스 96) */
+.songs-cover {
+  display: block;
+  flex: none;
+  width: calc(var(--space-6) * 2);
+  height: calc(var(--space-6) * 2);
+  border-radius: var(--radius);
+  background: var(--track);
+  object-fit: cover;
+}
+
+.songs-row__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.songs-row__name strong {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.songs-row__name > span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.songs-row__name em {
+  margin-left: var(--space-2);
+  color: var(--text);
+  font-style: normal;
+}
+
+.songs-row__name .songs-row__meta {
+  font-size: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.songs-row__fact {
+  display: none;
+}
+
+.songs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  color: var(--text-muted);
+}
+
+.songs-empty p {
+  margin: 0;
+}
+
+/* 글자만 있는 작은 버튼. 글자를 위 문장의 왼쪽 끝에 맞추고 누르는 자리는 글자 밖으로 남긴다 */
+.songs-clear {
+  height: var(--control-sm);
+  margin-left: calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-2);
+  cursor: pointer;
+}
+
+/* 넓은 화면(컴퓨터, 부스): 제목과 검색을 한 줄에, 곡 정보는 칸으로 */
+@media (min-width: 761px) {
+  .songs {
+    padding-top: var(--space-8);
+  }
+
+  .songs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .songs-search {
+    width: min(100%, calc(var(--space-8) * 10));
+    margin-top: 0;
+  }
+
+  .songs-cols {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4) 0 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-1);
+  }
+
+  .songs-cols span {
+    flex: none;
+    width: var(--songs-col);
+  }
+
+  .songs-cols span:first-child {
+    flex: 1;
+    width: auto;
+  }
+
+  .songs-row__name .songs-row__meta {
+    display: none;
+  }
+
+  .songs-row__fact {
+    display: block;
+    flex: none;
+    width: var(--songs-col);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+/* 부스: 화면 가장자리 여백 위아래 64·좌우 96, 줄의 위아래 여백 24 */
+[data-device='booth'] .songs {
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .songs-row {
+  padding-block: var(--space-3);
+}
