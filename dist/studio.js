@@ -1,33 +1,26 @@
 import { demoPoints, noteLabel, stamp } from './audio.js';
 import { readLocal, writeLocal } from './practice-data.js';
 
-const vocalColors = {
-  '흉성':'#a4f181',
-  '믹스보이스':'#ffc075',
-  '두성':'#83cefe',
-  '가성':'#d6adff',
-};
+// 발성 색과 발성 보기는 새 디자인에서 뺐다(docs/design/DESIGN.md, 노래 앱과 같음). 표현 가이드는 그대로 둔다
 const guides = {
-  'first-light':{
-    voice:['흉성','흉성','흉성','흉성','믹스보이스','믹스보이스','두성','두성','흉성','가성','가성','흉성'],
-    expression:{2:'음 유지',4:'올려 부르기',7:'비브라토',11:'비브라토'},
-  },
-  'soft-wave':{
-    voice:['흉성','흉성','흉성','흉성','믹스보이스','두성','두성','믹스보이스','흉성','믹스보이스','가성','가성'],
-    expression:{3:'음 유지',5:'올려 부르기',7:'비브라토',11:'비브라토'},
-  },
+  'first-light':{expression:{2:'음 유지',4:'올려 부르기',7:'비브라토',11:'비브라토'}},
+  'soft-wave':{expression:{3:'음 유지',5:'올려 부르기',7:'비브라토',11:'비브라토'}},
 };
 const layers = {
-  all:{lyrics:true,pitch:true,expression:true,voice:true},
+  // 전체 보기는 10차 시안처럼 기준 음 막대, 부른 음정, 가사만. 표현 표시는 표현 보기에서 본다
+  all:{lyrics:true,pitch:true},
   lyrics:{lyrics:true},
   pitch:{pitch:true},
   expression:{expression:true},
-  voice:{voice:true},
 };
+// 목표 음에서 이만큼(센트) 안에 든 부분을 맞게 부른 것으로 칠한다. 소절 진단(audio.js)이 낮다·높다를 가르는 값과 같다
+const hitCents = 37;
 const settingsKey = 'voicelab.comfort-range.v1.';
 const supportedKeys = [-12,-5,0,3];
 const rangeKey = profile => settingsKey + (profile?.id ?? 'guest');
-const chartColors = {target:'#7dafa0',before:'#f9fbf5',after:'#c6f67c',expression:'#ffca8e'};
+// 그림의 색은 tokens.css에서 읽는다. 기기의 밝기 설정이 바뀌면 값도 바뀐다
+const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const chartColors = () => ({target:token('--track'),hit:token('--accent'),before:token('--text'),after:token('--text'),beforeOld:token('--text-faint'),expression:token('--text-muted'),grid:token('--border'),label:token('--text-muted'),cursor:token('--text-muted'),font:token('--font'),bar:parseFloat(token('--bar')) || 10,radius:parseFloat(token('--radius-bar')) || 3});
 const keyName = shift => shift ? (shift > 0 ? '+' : '') + shift + '키' : '기본 키';
 const namedRange = (low,high) => noteLabel(low) + ' ~ ' + noteLabel(high);
 const select = selector => document.querySelector(selector);
@@ -44,16 +37,17 @@ export function recommendKey(melody,range) {
   }).sort((a,b) => b.fit-a.fit || a.distance-b.distance || Math.abs(a.shift)-Math.abs(b.shift))[0];
 }
 
-function mark(label,color) {
-  const item = document.createElement('span');
-  const dot = item.appendChild(document.createElement('i'));
-  dot.style.backgroundColor = color;
-  item.append(label);
-  return item;
+// 음정 막대 하나. 두께는 --bar, 모서리는 --radius-bar
+function bar(ctx,from,to,middle,colors) {
+  const height = colors.bar;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(from,middle-height/2,Math.max(0,to-from),height,colors.radius);
+  else ctx.rect(from,middle-height/2,Math.max(0,to-from),height);
+  ctx.fill();
 }
 
 function drawScore(canvas,data) {
-  const {track,first,last,shift,layout,guide,before,after,time} = data;
+  const {track,first,last,shift,layout,guide,before,after,take,time,live} = data;
   const {width,height} = canvas.getBoundingClientRect();
   if (!width || !height) return;
   const ratio = Math.min(window.devicePixelRatio || 1,2);
@@ -72,37 +66,54 @@ function drawScore(canvas,data) {
   const x = beat => left+(beat-first)/(last-first)*(right-left);
   const y = note => bottom-(Math.min(high,Math.max(low,note))-low)/(high-low)*(bottom-top);
   const cursor = x(time/track.beat);
-  ctx.font = '11px system-ui, sans-serif';
+  const colors = chartColors();
+  ctx.font = '11px '+colors.font;
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#a4b8b0';
+  ctx.fillStyle = colors.label;
   ctx.textAlign = 'left';
-  for (let note=low;note<=high;note+=2) {
-    ctx.strokeStyle = '#88b6a42c';
+  // 가로 기준선은 C·E·G♯(4반음마다)에만, 세로 선은 두지 않는다(10차 시안의 C4·E4 두 줄)
+  for (let note=Math.ceil(low/4)*4;note<=high;note+=4) {
+    ctx.strokeStyle = colors.grid;
     ctx.beginPath(); ctx.moveTo(left,y(note)); ctx.lineTo(right,y(note)); ctx.stroke();
     ctx.fillText(noteLabel(note),5,y(note)+4);
   }
   for (let index=first;index<=last;index++) {
-    const emphasis = index===last || track.phrases.some(phrase => phrase.first===index);
-    if (emphasis) {
-      ctx.textAlign = index===last ? 'right' : 'left';
-      ctx.fillText(stamp(index*track.beat),x(index),height-7);
-    }
-    ctx.strokeStyle = emphasis ? '#709d8859' : '#71928427';
-    ctx.beginPath(); ctx.moveTo(x(index),top); ctx.lineTo(x(index),bottom); ctx.stroke();
-  }
-  if (cursor >= left && cursor <= right) {
-    ctx.fillStyle = '#c4f47715';
-    ctx.fillRect(Math.max(left,cursor-5),top,Math.min(10,right-cursor+5),bottom-top);
+    if (index!==last && !track.phrases.some(phrase => phrase.first===index)) continue;
+    ctx.textAlign = index===last ? 'right' : 'left';
+    ctx.fillText(stamp(index*track.beat),x(index),height-7);
   }
   notes.forEach((note,offset) => {
     const index = first+offset;
-    ctx.strokeStyle = layout.voice ? vocalColors[guide?.voice[index]] ?? chartColors.target : chartColors.target;
-    ctx.lineWidth = layout.voice ? 7 : 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x(index+.12),y(note)); ctx.lineTo(x(index+.84),y(note)); ctx.stroke();
+    ctx.fillStyle = colors.target;
+    bar(ctx,x(index+.12),x(index+.84),y(note),colors);
+  });
+  // 맞게 부른 부분: 목표 음 가까이 머문 구간만 막대 위에 청록으로 칠한다. 이어진 구간은 막대 하나로 칠한다
+  if (layout.pitch && take.length) {
+    ctx.fillStyle = colors.hit;
+    let run = null;
+    const flush = () => {
+      if (run) bar(ctx,x(run.start),x(run.end),y(track.melody[run.index]+shift),colors);
+      run = null;
+    };
+    for (let i=1;i<take.length;i++) {
+      const previous = take[i-1], point = take[i];
+      const index = Math.floor(previous.t/track.beat);
+      const target = track.melody[index]+shift;
+      const near = point.t-previous.t<=track.beat*.29 && index>=first && index<last && Math.floor(point.t/track.beat)===index &&
+        Math.abs(previous.pitch-target)*100<=hitCents && Math.abs(point.pitch-target)*100<=hitCents;
+      if (!near) { flush(); continue; }
+      const start = Math.max(index+.12,previous.t/track.beat), end = Math.min(index+.84,point.t/track.beat);
+      if (end<=start) continue;
+      if (run && run.index===index && start<=run.end+1e-6) run.end = Math.max(run.end,end);
+      else { flush(); run = {index,start,end}; }
+    }
+    flush();
+  }
+  notes.forEach((note,offset) => {
+    const index = first+offset;
     if (!layout.expression || !guide?.expression[index]) return;
     const expression = guide.expression[index];
-    ctx.strokeStyle = chartColors.expression;
+    ctx.strokeStyle = colors.expression;
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i=0;i<=24;i++) {
@@ -117,7 +128,7 @@ function drawScore(canvas,data) {
     ctx.stroke();
   });
   if (layout.pitch) {
-    for (const [points,color] of [[before,chartColors.before],[after,chartColors.after]]) {
+    for (const [points,color] of [[before,after.length?colors.beforeOld:colors.before],[after,colors.after]]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.lineJoin = 'round';
@@ -135,9 +146,10 @@ function drawScore(canvas,data) {
       ctx.stroke();
     }
   }
-  if (cursor >= left && cursor <= right) {
-    ctx.strokeStyle = '#e2ff9c';
-    ctx.lineWidth = 1;
+  // 지금 위치 선은 재생하거나 부르는 동안만 보인다
+  if (live && cursor >= left && cursor <= right) {
+    ctx.strokeStyle = colors.cursor;
+    ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(cursor,top); ctx.lineTo(cursor,bottom); ctx.stroke();
   }
 }
@@ -161,7 +173,6 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
   let selected = null;
   let currentRecommendation;
   let previous;
-  let renderedScore;
   let renderedNotes;
   let storedRangeKey = rangeKey(profile());
   const currentRange = () => readLocal(storedRangeKey,null);
@@ -210,13 +221,9 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
       rangeStatus.textContent = '';
     }
     const range = currentRange();
-    const low = Math.min(...track.melody)+state.shift;
-    const high = Math.max(...track.melody)+state.shift;
     const recommendation = recommendKey(track.melody,range);
-    select('#studio-range-song').textContent = '현재 곡 · '+namedRange(low,high);
     select('#studio-range-label').textContent = recommendation
-      ? '내 음역 '+namedRange(range.low,range.high)+' · 추천 '+keyName(recommendation.shift)+' · '+recommendation.fit+'/'+track.melody.length+'음 포함'
-      : '내가 편하게 부르는 최저음과 최고음을 저장해 보세요';
+      ? namedRange(range.low,range.high)+' · 추천 '+keyName(recommendation.shift) : '';
     currentRecommendation = recommendation;
     keyApply.hidden = !recommendation || recommendation.shift === state.shift;
     keyApply.disabled = state.busy || state.stage !== 0 || Boolean(state.duelId);
@@ -233,7 +240,7 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
   playButton.addEventListener('click',() => play(selected));
   trainButton.addEventListener('click',() => { if (selected !== null) train(selected); });
   for (const button of views) button.addEventListener('click',() => {
-    view = button.dataset.studioView;
+    view = layers[button.dataset.studioView] ? button.dataset.studioView : 'all';
     for (const option of views) option.setAttribute('aria-pressed',String(option===button));
     redraw();
   });
@@ -253,13 +260,14 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
     redraw();
   });
   new ResizeObserver(redraw).observe(select('#studio-plot'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',() => redraw());
 
   function render(track,state,live) {
     const layout = layers[view];
-    if (!previous || previous.track !== track.id || previous.stage !== state.stage ||
-      previous.phrase !== state.phrase || previous.entry !== state.entry) {
-      selected = state.stage===0 && state.entry==='song' ? null : state.phrase;
-    }
+    if (!previous || previous.track !== track.id || previous.stage !== state.stage || previous.entry !== state.entry) {
+      // 곡 분석과 소절 선택은 전곡을 보이고(10차 시안), 따라 부르기와 전후 비교는 고른 소절을 보인다
+      selected = state.stage<=1 && state.entry==='song' ? null : state.phrase;
+    } else if (previous.phrase !== state.phrase) selected = state.phrase;
     previous = {track:track.id,stage:state.stage,phrase:state.phrase,entry:state.entry};
     if (currentTrack !== track.id) {
       currentTrack = track.id;
@@ -284,18 +292,18 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
     const before = live?.kind==='capture' && live.target==='before' ? live.points
       : preview || (live?.kind==='playback' && sample) ? demoPoints(track,state.shift,first,last) : state.before;
     const after = live?.kind==='capture' && live.target==='after' ? live.points : state.stage===3 ? state.after : [];
+    // 청록으로 칠할 부른 음정: 지금 부르는 중이면 그 음정, 아니면 마지막으로 부른 것. 샘플 미리보기와 곡 분석 전에는 칠하지 않는다
+    const take = live?.kind==='capture' ? live.points : state.stage===0 ? [] : state.stage===3 && state.after.length ? state.after : state.before;
     select('#studio-title').textContent = track.title;
     select('#studio-meta').textContent = '창작 연습곡 · '+track.tempo+' BPM · '+keyName(state.shift);
-    select('#studio-badge').textContent = live?.kind==='capture' ? '실시간 마이크'
-      : live?.kind==='playback' ? (live.repeats>1?'반복 '+live.iteration+'/'+live.repeats:'재생 중')
-        : preview ? '샘플 미리보기' : sample ? '샘플 결과' : state.before.length ? '마이크 측정' : '마이크 준비';
     for (const button of phrases.children) {
       button.disabled = state.busy;
       button.setAttribute('aria-pressed',String(button.dataset.studioPhrase===(selected===null?'all':String(selected))));
     }
     playButton.disabled = state.busy;
     playButton.querySelector('span').textContent = segment ? '소절 반복' : '전곡 듣기';
-    trainButton.hidden = !segment;
+    // 소절 바로 연습은 곡 분석 단계에서 소절을 골랐을 때만. 다른 단계는 단계 버튼이 같은 일을 한다
+    trainButton.hidden = !segment || state.stage!==0;
     trainButton.disabled = state.busy || Boolean(state.duelId);
     select('#studio-time').textContent = stamp(time-start);
     select('#studio-duration').textContent = stamp(end-start);
@@ -330,24 +338,12 @@ export function initStudio({profile,play,train,applyKey,redraw}) {
         }
       }
     }
+    // 표현 보기에서만 지금 음의 표현 이름을 글자로 보인다
     const expression = select('#studio-expression');
-    expression.hidden = !layout.expression;
-    expression.textContent = guide?.expression[activeNote] ? '표현 가이드 · '+guide.expression[activeNote] : '표현 가이드 · 비브라토와 올림음 표시';
-    const scoreKey = [view,Boolean(after.length),state.mode].join('/');
-    if (scoreKey!==renderedScore) {
-      renderedScore = scoreKey;
-      const entries = layout.voice ? Object.entries(vocalColors).map(([label,color]) => mark(label,color)) : [];
-      if (layout.pitch && !layout.voice) entries.push(mark('기준 음',chartColors.target));
-      if (layout.pitch) entries.push(mark(sample?'샘플 음정':'부른 음정',chartColors.before));
-      if (layout.pitch && after.length) entries.push(mark('다시 부른 음정',chartColors.after));
-      if (layout.expression) entries.push(mark('표현 가이드',chartColors.expression));
-      const legend = select('#studio-legend');
-      legend.replaceChildren(...entries);
-      legend.hidden = !entries.length;
-    }
-    select('#studio-guide').textContent = layout.voice ? '발성 색은 연습곡에 지정한 가이드예요'
-      : layout.expression ? '곡에 지정한 표현을 음정 위에 표시해요' : '';
-    if (view!=='lyrics') drawScore(canvas,{track,first,last,shift:state.shift,layout,guide,before,after,time});
+    const expressionName = guide?.expression[activeNote];
+    expression.hidden = view!=='expression' || !expressionName;
+    expression.textContent = expressionName ? '표현 가이드 · '+expressionName : '';
+    if (view!=='lyrics') drawScore(canvas,{track,first,last,shift:state.shift,layout,guide,before,after,take,time,live:Boolean(live)});
     if (!live) updateRange(track,state);
   }
   return {render};

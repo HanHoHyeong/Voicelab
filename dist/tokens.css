@@ -1,0 +1,216 @@
+/*
+ * 보이스랩 공통 디자인 토큰 (2026-12-08)
+ *
+ * 메인 사이트(dist/)와 노래 화면(sing/)이 함께 읽는 파일이다. 메인 사이트는 dist/index.html이,
+ * 노래 화면은 sing/src/styles/tokens.css가 불러온다. 견본 페이지 docs/design/specimen.html도 이 파일로 그린다.
+ * 값이 정해진 과정과 확정 여부는 docs/design/DESIGN.md 4절에 있다.
+ * 값은 10차·11차 시안에 실제로 그려진 것을 옮겼다. 시안끼리 달랐던 값은 DESIGN.md 4절의 "시안끼리 다른 값"에 적고 한쪽을 골랐다(제안).
+ *
+ * 이름은 sing/src/styles/tokens.css가 이미 쓰는 이름을 그대로 따랐다
+ * (--bg --surface --border --text --text-muted --accent --space-N --radius --font).
+ *
+ * 밝기: 폰과 컴퓨터는 기기 설정을 따른다. 설정에서 바꾸면 <html data-theme="light|dark">로 덮어쓴다.
+ *       화면 한 부분만 어둡게 할 때는 그 요소에 data-theme="dark"를 붙인다.
+ * 기기: 글자 크기는 화면 너비 760px을 경계로 폰과 컴퓨터가 갈린다.
+ *       부스 화면은 <html data-theme="dark" data-device="booth">로 고정한다.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---------- 글꼴 ---------- */
+  --font: 'Wanted Sans Variable', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --weight-regular: 400;   /* 본문, 라벨 */
+  --weight-semibold: 600;  /* 제목, 버튼, 수치, 고른 것 */
+  --weight-bold: 700;      /* 지금 부를 가사, 큰 숫자, 소개 제목 */
+
+  /* 줄 높이와 글자 사이 */
+  --leading-flat: 1;       /* 큰 숫자, 한 줄짜리 수치 */
+  --leading-title: 1.25;   /* 제목, 가사 줄 */
+  --leading-body: 1.5;     /* 본문 */
+  --tracking-display: -0.02em;  /* 40px이 넘는 큰 글자에만 */
+
+  /* ---------- 글자 크기: 폰 ---------- */
+  --text-1: 12px;      /* 수치의 이름, 시간, 막대 아래 가사 글자 */
+  --text-2: 13px;      /* 라벨, 보조 글자, 작은 버튼, 폰 아래 메뉴 */
+  --text-3: 15px;      /* 본문, 목록, 보통 버튼 */
+  --text-4: 17px;      /* 제목, 주 버튼, 앞뒤 가사 줄, 수치 */
+  --text-5: 22px;      /* 화면 제목, 점수, 상태 문장 */
+  --text-6: 29px;      /* 지금 부를 가사 줄, 큰 수치 */
+  --text-hero: 60px;   /* 화면의 주인공인 숫자(성장기록의 큰 숫자, 카운트 등) */
+  --text-big: 128px;   /* 결과의 점수, 음역 측정에서 지금 낼 음 */
+  --display-1: 40px;   /* 홈 소개의 큰 제목. 홈에서만 쓴다 */
+  --display-2: 29px;   /* 홈 소개의 구역 제목. 홈에서만 쓴다 */
+
+  /* ---------- 간격 ----------
+     요소 사이 여백의 기본값. 컴포넌트 자체의 크기와 미세한 맞춤은 이 밖의 값을 써도 된다.
+     이름의 숫자는 4px의 몇 배인지다(sing/의 기존 방식). */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-14: 56px;
+
+  /* ---------- 모서리 ---------- 재생 버튼, 힌트, 내 음정 점, 스위치는 끝까지 둥글다 */
+  --radius-bar: 3px;     /* 음정 막대, 가로 막대 */
+  --radius: 6px;         /* 버튼, 입력칸, 앨범 커버, 상자 */
+  --radius-sheet: 12px;  /* 아래에서 올라오는 창의 위쪽 두 모서리, 카메라 창 */
+
+  /* ---------- 조작부 크기 ---------- */
+  --control-sm: 36px;  /* 작은 버튼, 단계 표시의 높이 */
+  --control: 48px;     /* 보통 버튼, 입력칸, 설정 한 줄의 높이 */
+  --control-lg: 56px;  /* 주 버튼의 높이 */
+  --tap: 44px;         /* 아이콘 버튼. 누르는 자리의 가장 작은 크기 */
+  --icon: 22px;        /* 아이콘 버튼 안의 선 아이콘 */
+  --play: 60px;        /* 노래 화면의 재생 버튼 지름 */
+  --line: 1px;         /* 선의 굵기 */
+  --mark: 2px;         /* 고른 것의 밑줄, 목록에서 고른 줄의 세로줄, 진행 선, 목소리 선 */
+  --bar: 10px;         /* 음정 막대와 가로 막대의 두께 */
+
+  /* ---------- 배치 ---------- */
+  --header-h: 52px;    /* 위쪽 머리의 높이 */
+  --dock-h: 64px;      /* 폰 아래 고정 메뉴의 높이. 컴퓨터에는 없다 */
+  --page-x: 24px;      /* 화면 좌우 여백 */
+  --content-max: 1192px;  /* 컴퓨터에서 본문의 가장 넓은 너비 */
+
+  /* ---------- 움직임 ---------- 곡선은 하나만 쓴다 */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 200ms;  /* 색, 불투명도 */
+  --dur-2: 300ms;  /* 펼치고 접기, 내용이 바뀔 때 */
+  --dur-3: 500ms;  /* 구역이 화면에 들어올 때 */
+
+  /* ---------- 키보드로 골랐을 때 ---------- 글자색 2px 테두리를 2px 띄운다 */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+}
+
+/* 글자 크기와 배치: 컴퓨터 */
+@media (min-width: 761px) {
+  :root {
+    --text-1: 13px;
+    --text-2: 14px;
+    --text-3: 16px;
+    --text-4: 18px;
+    --text-5: 26px;
+    --text-6: 34px;
+    --text-hero: 72px;
+    --text-big: 128px;
+    --display-1: clamp(56px, 6.1vw, 88px);
+    --display-2: clamp(36px, 3.34vw, 48px);
+
+    --header-h: 72px;
+    --dock-h: 0px;
+    --page-x: max(clamp(24px, 8.6vw, 124px), calc((100vw - var(--content-max)) / 2));
+  }
+}
+
+/* 글자 크기와 크기 단계: 부스(1920×1080, 떨어져서 본다).
+   글자는 폰을 키운 값이 아니라 따로 둔 단계다. 28px보다 작은 글자는 쓰지 않는다.
+   간격과 조작부 크기는 폰의 두 배다(임시값. 부스 화면의 실제 크기와 보는 거리가 정해지면 다시 잰다). */
+:root[data-device='booth'],
+[data-device='booth'] {
+  --text-1: 28px;
+  --text-2: 28px;
+  --text-3: 28px;
+  --text-4: 38px;      /* 곡 제목, 시간 */
+  --text-5: 60px;
+  --text-6: 60px;      /* 다음 가사 줄, 점수 */
+  --text-hero: 108px;  /* 지금 부를 가사 줄 */
+  --text-big: 216px;   /* 결과의 점수, 지금 낼 음 */
+
+  --space-0-5: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-14: 112px;
+
+  --radius-bar: 5px;
+  --control-sm: 72px;
+  --control: 96px;
+  --control-lg: 112px;
+  --tap: 88px;
+  --icon: 44px;
+  --play: 120px;
+  --mark: 4px;
+  --bar: 22px;
+
+  --header-h: 0px;   /* 부스에는 머리와 아래 메뉴가 없다 */
+  --dock-h: 0px;
+  --page-x: 96px;    /* 위아래는 64px */
+}
+
+/* ---------- 색: 밝은 버전 ---------- 색 기운이 없는 순수한 회색 */
+:root,
+[data-theme='light'] {
+  --bg: #f6f6f6;          /* 바탕 */
+  --surface: #ffffff;     /* 떠 있는 면: 창, 홈의 패널 */
+  --border: #d9d9d9;      /* 선 */
+  --track: #d2d2d2;       /* 빈 막대, 아직 안 부른 막대, 사진 자리, 쓸 수 없는 주 버튼의 바탕 */
+  --text-faint: #b0b0b0;  /* 지난 가사 줄, 쓸 수 없는 글자. 바탕과의 명암비 2.0이라 꼭 읽어야 하는 글자에는 쓰지 않는다 */
+  --text-muted: #6b6b6b;  /* 보조 글자, 입력칸의 테두리, 지금 위치 선 */
+  --text: #161616;        /* 글자, 주 버튼과 재생 버튼의 채움, 켜진 스위치, 힌트 아이콘, 목소리 선, 내 음정 점 */
+  --on-text: #f6f6f6;     /* --text로 채운 면 위의 글자와 아이콘 */
+  --accent: #1f8f82;      /* 메인 색(청록). 맞게 부른 부분에만 쓴다. 예외는 홈 첫 화면의 셋째 장면 배경 하나 */
+  --warn: #b3553f;        /* 경고색(테라코타). 고칠 자세, 오류, 녹화 표시에만 쓴다 */
+  --scrim: color-mix(in srgb, var(--bg) 62%, transparent);  /* 창 뒤의 화면을 가리는 막 */
+}
+
+/* ---------- 색: 어두운 버전 ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #101010;
+    --surface: #1c1c1c;
+    --border: #303030;
+    --track: #3b3b3b;
+    --text-faint: #565656;
+    --text-muted: #929292;
+    --text: #f2f2f2;
+    --on-text: #101010;
+    --accent: #3ab0a2;
+    --warn: #ca6c56;
+  }
+}
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101010;
+  --surface: #1c1c1c;
+  --border: #303030;
+  --track: #3b3b3b;
+  --text-faint: #565656;
+  --text-muted: #929292;
+  --text: #f2f2f2;
+  --on-text: #101010;
+  --accent: #3ab0a2;
+  --warn: #ca6c56;
+  --scrim: color-mix(in srgb, var(--bg) 62%, transparent);
+}
+:root[data-theme='light'],
+[data-theme='light'] { color-scheme: light; }
+
+/* 움직임 줄이기 설정을 켠 기기에서는 움직이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+  }
+}
+
+/*
+ * sing/의 지금 토큰 가운데 여기에 없는 것
+ *   --surface-raised          떠 있는 면을 한 단계만 정했다. 두 단계가 필요한 화면이 나오면 그때 정한다.
+ *   --register-chest/mix/head/falsetto   발성 표시를 새 디자인에서 빼 두기로 했다.
+ *   --judge-perfect/good/off  판정은 색 없이 글자로 둔다.
+ *   --voice-line              목소리 선은 --text를 쓴다.
+ *
+ * 메인 사이트(dist/)의 지금 변수(--ink --lime --paper --pine --muted --dark --shadow)는 예전 디자인의 것이라 옮기지 않았다.
+ */

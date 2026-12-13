@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보이스랩 디자인 시스템 견본</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="../../dist/tokens.css">
+<style>
+  /* 견본 페이지. dist/tokens.css의 값만으로 그린다. 여기의 컴포넌트 CSS는 10차 시안의 것을 토큰 이름으로 옮긴 것이고,
+     실제 화면에 옮길 때의 본보기다. 가사와 수치는 자리만 채운 것이다. 확정 여부는 DESIGN.md 4절과 5절에 있다. */
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: var(--weight-regular) var(--text-3)/var(--leading-body) var(--font); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+  .doc { padding: var(--space-14) var(--page-x) 120px; }
+  .doc > h1 { font-size: var(--text-6); font-weight: var(--weight-bold); line-height: var(--leading-title); }
+  .doc > p { color: var(--text-muted); margin-top: var(--space-2); max-width: 46em; }
+  .part { margin-top: 72px; }
+  .part > h2 { font-size: var(--text-5); font-weight: var(--weight-semibold); line-height: var(--leading-title); }
+  .part > p { color: var(--text-muted); margin-top: var(--space-1); max-width: 46em; }
+  .part h3 { font-size: var(--text-2); font-weight: var(--weight-regular); color: var(--text-muted); margin: var(--space-8) 0 var(--space-3); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); margin-top: var(--space-6); }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .pane { background: var(--bg); color: var(--text); border-radius: var(--radius); padding: var(--space-6); min-width: 0; }
+  .pane[data-theme='light'] { outline: var(--line) solid var(--border); }
+  .pane > h3:first-child { margin-top: 0; }
+  code { font: inherit; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; margin-top: var(--space-4); width: 100%; max-width: 920px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: var(--space-2) var(--space-4) var(--space-2) 0; vertical-align: baseline; }
+  th { font-weight: var(--weight-regular); color: var(--text-muted); font-size: var(--text-2); }
+  td.n { white-space: nowrap; }
+  td.use { color: var(--text-muted); font-size: var(--text-2); }
+
+  /* 색 */
+  .sw-list { display: grid; gap: var(--space-2); }
+  .sw-row { display: grid; grid-template-columns: 40px 104px 72px 1fr; align-items: center; gap: var(--space-3); font-size: var(--text-2); }
+  .sw-row i { width: 40px; height: 40px; border-radius: var(--radius); outline: var(--line) solid var(--border); }
+  .sw-row span { color: var(--text-muted); }
+
+  /* 간격, 모서리, 크기 */
+  .sp { display: flex; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-4); }
+  .sp div { display: grid; justify-items: center; gap: var(--space-1); font-size: var(--text-1); color: var(--text-muted); }
+  .sp i { display: block; background: var(--text); }
+  .rd i { width: 72px; height: 48px; background: var(--track); }
+
+  /* ===== 컴포넌트 ===== */
+  .stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+  .rowx { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
+  .lab { color: var(--text-muted); font-size: var(--text-2); }
+
+  .btn { height: var(--control); padding: 0 var(--space-6); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); font: inherit; font-size: var(--text-3); color: inherit; background: none; border: var(--line) solid transparent; border-radius: var(--radius); white-space: nowrap; cursor: pointer; transition: opacity var(--dur-1) var(--ease); }
+  .btn:active { opacity: .8; }
+  .btn:focus-visible, .ic:focus-visible, .play:focus-visible { outline: var(--focus-width) solid var(--text); outline-offset: var(--focus-offset); }
+  .btn.main { height: var(--control-lg); min-width: 280px; border: 0; background: var(--text); color: var(--on-text); font-size: var(--text-4); font-weight: var(--weight-semibold); }
+  .btn.main:disabled { background: var(--track); color: var(--text-muted); cursor: default; }
+  .btn.small { height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--text-2); }
+  .btn.edge { margin-left: calc(-1 * var(--space-6)); }           /* 글자를 왼쪽 가장자리에 맞출 때 */
+  .btn.small.edge { margin-left: calc(-1 * var(--space-3)); }
+  .btn:disabled { color: var(--text-faint); cursor: default; }
+  .btn.rec { border-color: var(--text-muted); }                    /* 테두리를 남긴 단 하나의 버튼: 녹화 */
+  .btn.rec.on { border-color: var(--warn); color: var(--warn); }
+  .btn.rec i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .btn.rec.on i { border-radius: 2px; }
+
+  .ic { width: var(--tap); height: var(--tap); display: inline-grid; place-items: center; background: none; border: 0; color: inherit; cursor: pointer; }
+  .ic svg { width: var(--icon); height: var(--icon); display: block; }
+  .play { width: var(--play); height: var(--play); border-radius: 50%; border: 0; background: var(--text); color: var(--on-text); display: inline-grid; place-items: center; cursor: pointer; }
+  .play svg { width: 26px; height: 26px; display: block; }
+
+  .seg { display: inline-flex; gap: var(--space-6); color: var(--text-muted); }
+  .seg span { height: 40px; display: flex; align-items: center; white-space: nowrap; cursor: pointer; }
+  .seg .on { color: var(--text); font-weight: var(--weight-semibold); box-shadow: inset 0 calc(-1 * var(--mark)) 0 var(--text); }
+
+  .swi { width: 40px; height: 24px; border-radius: 12px; border: var(--line) solid var(--text-muted); position: relative; display: block; flex: none; }
+  .swi::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: left var(--dur-1) var(--ease); }
+  .swi.on { background: var(--text); border-color: var(--text); }
+  .swi.on::after { left: 19px; background: var(--on-text); }
+
+  .key { display: inline-flex; align-items: center; gap: 20px; }
+  .key output { min-width: 52px; text-align: center; font-weight: var(--weight-semibold); }
+  .key i { width: 40px; height: 40px; margin: 0 -12px; display: grid; place-items: center; font-style: normal; font-size: var(--text-4); line-height: 1; cursor: pointer; }
+  .key i.off { color: var(--text-faint); }
+
+  .set { width: 100%; max-width: 342px; }
+  .line { display: flex; align-items: center; justify-content: space-between; min-height: var(--control); gap: var(--space-3); }
+
+  .field { height: var(--control); width: 100%; max-width: 342px; border: var(--line) solid var(--text-muted); border-radius: var(--radius); display: flex; align-items: center; padding: 0 var(--space-3); color: var(--text-muted); }
+  .field.val { color: var(--text); }
+  .field.err { border-color: var(--warn); }
+
+  .list { width: 100%; max-width: 342px; }
+  .li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0 var(--space-2) var(--space-3); min-height: 56px; }
+  .li.cur { box-shadow: inset var(--mark) 0 0 var(--text); font-weight: var(--weight-semibold); }
+  .li .nm { flex: 1; min-width: 0; }
+  .li .nm span { display: block; font-size: var(--text-2); color: var(--text-muted); font-weight: var(--weight-regular); }
+  .li .cov { width: 40px; height: 40px; border-radius: var(--radius); background: var(--track); flex: none; }
+
+  .steps { display: flex; gap: var(--space-4); list-style: none; padding: 0; font-size: var(--text-2); color: var(--text-muted); }
+  .steps li { height: var(--control-sm); display: grid; place-items: center; white-space: nowrap; }
+  .steps .done { color: var(--text); }
+  .steps .on { color: var(--text); font-weight: var(--weight-semibold); }
+
+  .facts { display: flex; gap: var(--space-4); width: 100%; max-width: 342px; }
+  .facts div { flex: 1; }
+  .facts dt { font-size: var(--text-1); color: var(--text-muted); }
+  .facts dd { font-size: var(--text-4); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .bigs { display: flex; align-items: baseline; gap: var(--space-8); flex-wrap: wrap; }
+  .big { font-size: var(--text-big); font-weight: var(--weight-bold); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+  .big small, .hero small { font-size: var(--text-5); font-weight: var(--weight-semibold); letter-spacing: 0; margin-left: 4px; color: var(--text-muted); }
+  .hero { font-size: var(--text-hero); font-weight: var(--weight-bold); line-height: 1.1; letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+
+  .hbars { list-style: none; padding: 0; width: 100%; max-width: 342px; }
+  .hbars li { display: grid; grid-template-columns: 84px 1fr 32px; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+  .hbars .track { height: var(--bar); background: var(--track); border-radius: var(--radius-bar); overflow: hidden; }
+  .hbars .track i { display: block; height: 100%; background: var(--accent); border-radius: var(--radius-bar); }
+  .hbars .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .hbars .none { color: var(--text-faint); }
+  .hbars .low { font-weight: var(--weight-bold); }
+
+  .lane { position: relative; height: 132px; width: 100%; max-width: 342px; overflow: hidden; }
+  .lane .guide { position: absolute; left: 0; right: 0; height: var(--line); background: var(--border); }
+  .lane .nb { position: absolute; height: var(--bar); border-radius: var(--radius-bar); background: var(--track); }
+  .lane .nb b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: inherit; }
+  .lane .nb span { position: absolute; left: 0; top: 100%; margin-top: 4px; font-size: 12px; line-height: 1; color: var(--text-muted); white-space: nowrap; }
+  .lane .nb.sung span { color: var(--text); }
+  .lane .hint { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--on-text); }
+  .lane .hint.done { background: var(--accent); }
+  .lane .hint svg { width: 72%; height: 72%; display: block; }
+  .lane svg.trace { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .lane svg.trace path { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .lane .now { position: absolute; top: 0; bottom: 0; width: var(--mark); background: var(--text-muted); }
+  .lane .voice { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
+
+  .lyr { width: 100%; max-width: 342px; }
+  .lyr p { font-size: var(--text-4); line-height: 1.3; white-space: nowrap; overflow: hidden; }
+  .lyr .past { color: var(--text-faint); }
+  .lyr .cur { font-size: var(--text-6); font-weight: var(--weight-bold); line-height: var(--leading-title); letter-spacing: -0.01em; color: var(--text-muted); margin: var(--space-2) 0; }
+  .lyr .cur b { color: var(--text); }
+  .lyr .nxt { color: var(--text-muted); }
+
+  .prog { width: 100%; max-width: 342px; }
+  .prog .t { height: var(--mark); background: var(--border); position: relative; }
+  .prog .t i { position: absolute; left: 0; top: 0; bottom: 0; width: 32%; background: var(--text); }
+  .prog .time { display: flex; justify-content: space-between; font-size: var(--text-1); color: var(--text-muted); margin-top: var(--space-2); font-variant-numeric: tabular-nums; }
+
+  .alert { color: var(--warn); font-weight: var(--weight-semibold); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; max-width: 342px; }
+  .alert .btn { color: var(--text); font-weight: var(--weight-regular); margin-right: calc(-1 * var(--space-3)); }
+
+  .mock { position: relative; width: 100%; max-width: 342px; height: 300px; overflow: hidden; outline: var(--line) solid var(--border); border-radius: var(--radius); background: var(--bg); }
+  .mock .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: var(--space-2) var(--space-6) var(--space-6); }
+  .sheet .shd { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: var(--text-4); font-weight: var(--weight-semibold); margin-right: -12px; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--bg); border-top: var(--line) solid var(--border); display: flex; font-size: var(--text-2); color: var(--text-muted); }
+  .dock span { flex: 1; display: grid; place-items: center; }
+  .dock .on { color: var(--text); font-weight: var(--weight-semibold); }
+  .mock .hd { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 var(--space-6); }
+  .mock .hd b { font-size: var(--text-4); font-weight: var(--weight-bold); }
+  .mock .hd span { font-size: var(--text-2); }
+
+  /* 부스 */
+  .booth-wrap { margin-top: var(--space-6); overflow: hidden; border-radius: var(--radius); }
+  .booth { width: 1920px; height: 1080px; transform-origin: top left; background: var(--bg); color: var(--text); padding: 64px var(--page-x); font-size: var(--text-3); display: flex; flex-direction: column; }
+  .booth .top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-4); }
+  .booth .top b { font-weight: var(--weight-semibold); }
+  .booth .top span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .booth .lane { max-width: none; height: 380px; margin-top: 64px; }
+  .booth .lane .nb span { font-size: var(--text-1); margin-top: 8px; }
+  .booth .lane .hint { width: 40px; height: 40px; margin-bottom: 8px; }
+  .booth .lane svg.trace path { stroke-width: 4; }
+  .booth .lane .voice { width: 24px; height: 24px; }
+  .booth .lyr { max-width: none; margin-top: auto; }
+  .booth .lyr .cur { font-size: var(--text-hero); line-height: 1.2; letter-spacing: var(--tracking-display); margin: 0; }
+  .booth .lyr .nxt { font-size: var(--text-6); line-height: 1.3; margin-top: 24px; color: var(--text-faint); }
+  .booth .sc { position: absolute; right: var(--page-x); top: 200px; font-size: var(--text-6); font-weight: var(--weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>보이스랩 디자인 시스템 견본</h1>
+  <p>이 페이지는 <code>dist/tokens.css</code>의 값만으로 그린다. 값이 정해진 과정과 확정 여부는 <code>docs/design/DESIGN.md</code>에 있다. 가사와 수치는 자리만 채운 것이다. 창 너비를 760px 아래로 줄이면 글자 크기가 폰 단계로 바뀐다.</p>
+
+  <section class="part">
+    <h2>색</h2>
+    <p>바탕, 글자, 선은 색 기운이 없는 회색이다. 청록은 맞게 부른 부분에만, 경고색(테라코타)은 고칠 자세·오류·녹화 표시에만 쓴다.</p>
+    <div class="two" id="colors"></div>
+  </section>
+
+  <section class="part">
+    <h2>글자</h2>
+    <p>글꼴은 Wanted Sans, 굵기는 400·600·700 셋이다. 크기는 같은 이름이 기기에 따라 값이 바뀐다. 아래 견본 글자는 지금 창 너비의 값으로 그려진다.</p>
+    <table id="type"></table>
+  </section>
+
+  <section class="part">
+    <h2>간격, 모서리, 크기</h2>
+    <h3>간격 2 · 4 · 8 · 12 · 16 · 24 · 32 · 40 · 56 (부스는 두 배)</h3>
+    <div class="sp" id="space"></div>
+    <h3>모서리 3 · 6 · 12, 그리고 원</h3>
+    <div class="sp rd">
+      <div><i style="height: 10px; border-radius: var(--radius-bar)"></i>막대 3</div>
+      <div><i style="border-radius: var(--radius)"></i>상자 6</div>
+      <div><i style="border-radius: var(--radius-sheet) var(--radius-sheet) 0 0"></i>창 12</div>
+      <div><i style="width: 48px; border-radius: 50%"></i>원</div>
+    </div>
+    <h3>조작부 높이 36 · 48 · 56, 누르는 자리 44, 재생 버튼 60</h3>
+    <div class="sp" id="sizes"></div>
+  </section>
+
+  <section class="part">
+    <h2>컴포넌트</h2>
+    <p>밝은 버전과 어두운 버전에 같은 것을 그렸다. 검은 채움은 주 버튼과 재생 버튼에만, 밑줄은 고르는 항목에만, 테두리는 입력칸과 녹화 버튼에만 있다.</p>
+    <div class="two" id="comps"></div>
+  </section>
+
+  <section class="part">
+    <h2>부스</h2>
+    <p>1920×1080, 어둡게 고정. 글자는 28 · 38 · 60 · 108 · 216, 간격과 조작부는 폰의 두 배다(임시값). 노래 화면에는 조작부가 없다.</p>
+    <div class="booth-wrap" id="boothwrap"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- 색 ----------
+  var COLORS = [
+    ['--bg', '바탕'], ['--surface', '떠 있는 면(창, 패널)'], ['--border', '선'], ['--track', '빈 막대, 사진 자리'],
+    ['--text-faint', '지난 가사, 쓸 수 없는 글자'], ['--text-muted', '보조 글자, 입력칸 테두리'], ['--text', '글자, 주 버튼의 채움'],
+    ['--on-text', '채운 면 위의 글자'], ['--accent', '맞게 부른 부분에만'], ['--warn', '고칠 자세·오류·녹화 표시에만']
+  ];
+  function colorPane(theme, title) {
+    return '<div class="pane" data-theme="' + theme + '"><h3>' + title + '</h3><div class="sw-list">' + COLORS.map(function (c) {
+      return '<div class="sw-row"><i style="background: var(' + c[0] + ')"></i><code>' + c[0] + '</code><code data-hex="' + c[0] + '"></code><span>' + c[1] + '</span></div>';
+    }).join('') + '</div></div>';
+  }
+  $('colors').innerHTML = colorPane('light', '밝은 버전') + colorPane('dark', '어두운 버전');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-hex]'), function (el) {
+    el.textContent = getComputedStyle(el).getPropertyValue(el.getAttribute('data-hex')).trim();
+  });
+
+  // ---------- 글자 ----------
+  var TYPE = [
+    ['--text-1', '12', '13', '28', '수치의 이름, 시간, 막대 아래 가사 글자', 400, '부른 최고음 · 1:27 / 4:32'],
+    ['--text-2', '13', '14', '28', '라벨, 보조 글자, 작은 버튼, 폰 아래 메뉴', 400, '보기 · 속도 · 구간 바꾸기'],
+    ['--text-3', '15', '16', '28', '본문, 목록, 보통 버튼', 400, '다시 부르기'],
+    ['--text-4', '17', '18', '38', '제목, 주 버튼, 앞뒤 가사 줄, 수치', 600, '행복하지 말아요'],
+    ['--text-5', '22', '26', '60', '화면 제목, 점수, 상태 문장', 600, '내 성장기록'],
+    ['--text-6', '29', '34', '60', '지금 부를 가사 줄, 큰 수치', 700, '지금 부를 가사 줄'],
+    ['--text-hero', '60', '72', '108', '화면의 주인공인 숫자. 부스에서는 지금 부를 가사 줄', 700, '90%'],
+    ['--text-big', '128', '128', '216', '결과의 점수, 음역 측정에서 지금 낼 음', 700, '84'],
+    ['--display-1', '40', '56~88', '–', '홈 소개의 큰 제목(홈에서만)', 700, '한 곡을 부르고'],
+    ['--display-2', '29', '36~48', '–', '홈 소개의 구역 제목(홈에서만)', 700, '내 성장기록']
+  ];
+  $('type').innerHTML = '<tr><th>이름</th><th>폰</th><th>컴퓨터</th><th>부스</th><th>쓰는 곳</th><th>견본</th></tr>' + TYPE.map(function (t) {
+    return '<tr><td class="n"><code>' + t[0] + '</code></td><td class="n">' + t[1] + '</td><td class="n">' + t[2] + '</td><td class="n">' + t[3] + '</td><td class="use">' + t[4] +
+      '</td><td><span style="font-size: var(' + t[0] + '); font-weight: ' + t[5] + '; line-height: 1.15; white-space: nowrap;' + (parseInt(t[1], 10) >= 40 ? ' letter-spacing: var(--tracking-display);' : '') + '">' + t[6] + '</span></td></tr>';
+  }).join('');
+
+  // ---------- 간격, 크기 ----------
+  $('space').innerHTML = [['0-5', 2], ['1', 4], ['2', 8], ['3', 12], ['4', 16], ['6', 24], ['8', 32], ['10', 40], ['14', 56]].map(function (s) {
+    return '<div><i style="width: var(--space-' + s[0] + '); height: var(--space-' + s[0] + ')"></i>' + s[1] + '</div>';
+  }).join('');
+  $('sizes').innerHTML = [['--control-sm', 36], ['--tap', 44], ['--control', 48], ['--control-lg', 56], ['--play', 60]].map(function (s) {
+    return '<div><i style="width: 12px; height: var(' + s[0] + ')"></i>' + s[1] + '</div>';
+  }).join('');
+
+  // ---------- 컴포넌트 ----------
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11c4 0 6-2 8-6M11 5H7M11 5v4"/></svg>',
+    down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c4 0 6 2 8 6M11 11H7M11 11V7"/></svg>',
+    vib: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8c1.5-4 3-4 4 0s2.5 4 4 0 2.5-4 4 0"/></svg>'
+  };
+  function seg(items, on) { return '<span class="seg">' + items.map(function (t, i) { return '<span' + (i === on ? ' class="on"' : '') + '>' + t + '</span>'; }).join('') + '</span>'; }
+  function line(lab, right) { return '<div class="line"><span class="lab">' + lab + '</span>' + right + '</div>'; }
+  function sw(on) { return '<i class="swi' + (on ? ' on' : '') + '"></i>'; }
+  function lane() {
+    // [왼쪽 %, 위 %, 너비 %, 맞은 비율, 글자, 힌트, 힌트대로 부름]
+    var N = [[2, 62, 12, 1, '가', '', 0], [15, 50, 9, 1, '사', 'up', 1], [25, 50, 13, 0.6, '자', '', 0], [40, 36, 10, 0, '리', 'vib', 0], [52, 44, 16, 0, '채', '', 0], [70, 58, 9, 0, '움', 'down', 0], [81, 68, 15, 0, '줄', '', 0]];
+    var h = [20, 40, 60, 80].map(function (y) { return '<i class="guide" style="top:' + y + '%"></i>'; }).join('');
+    h += N.map(function (n) {
+      return '<div class="nb' + (n[3] > 0 ? ' sung' : '') + '" style="left:' + n[0] + '%; top:' + n[1] + '%; width:' + n[2] + '%">' +
+        (n[3] > 0 ? '<b style="width:' + (n[3] * 100) + '%"></b>' : '') +
+        (n[5] ? '<i class="hint' + (n[6] ? ' done' : '') + '">' + IC[n[5]] + '</i>' : '') + '<span>' + n[4] + '</span></div>';
+    }).join('');
+    h += '<svg class="trace" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M2 66 C5 64 8 65.5 14 65.5 C15 60 16 54 18 53.5 L24 53.5 C26 53 30 53.5 33 53 C34.5 56 36 60 38.5 59"/></svg>';
+    h += '<i class="now" style="left: 38.5%"></i><i class="voice" style="left: 38.5%; top: 59%"></i>';
+    return '<div class="lane">' + h + '</div>';
+  }
+  function lyr() { return '<div class="lyr"><p class="past">지난 가사 줄은 흐리게</p><p class="cur"><b>지금 부를 가</b>사 줄</p><p class="nxt">다음 가사 줄은 보조 글자색</p></div>'; }
+  function comps() {
+    return '' +
+      '<h3>버튼: 주 버튼, 쓸 수 없는 주 버튼, 보통 버튼, 작은 버튼, 녹화 버튼</h3>' +
+      '<div class="stack"><button class="btn main">노래 시작</button><button class="btn main" disabled>노래 시작</button>' +
+      '<div class="rowx"><button class="btn edge">다시 부르기</button><button class="btn" disabled>처음 화면</button><button class="btn small">구간 바꾸기</button></div>' +
+      '<div class="rowx"><button class="btn rec"><i></i>녹화 시작</button><button class="btn rec on"><i></i>녹화 끝내기</button></div>' +
+      '<div class="rowx"><button class="play" aria-label="재생">' + IC.play + '</button><button class="ic" aria-label="처음부터">' + IC.back + '</button><button class="ic" aria-label="설정">' + IC.gear + '</button><button class="ic" aria-label="끝내기">' + IC.x + '</button></div></div>' +
+      '<h3>고르기(밑줄), 스위치, 키</h3>' +
+      '<div class="set">' + line('보기', seg(['전체', '가사'], 0)) + line('속도', seg(['0.5', '0.75', '1', '1.25'], 2)) + line('힌트', sw(true)) + line('막대 아래 가사', sw(false)) +
+      line('키', '<span class="key"><i>−</i><output>−2</output><i>+</i></span>') + '</div>' +
+      '<h3>단계 표시(굵게만, 밑줄 없음)</h3>' +
+      '<ol class="steps"><li class="done">안내</li><li class="on">저음</li><li>고음</li><li>가성(선택)</li><li>결과</li></ol>' +
+      '<h3>목록(고른 줄은 왼쪽 세로줄), 입력칸</h3>' +
+      '<div class="list"><div class="li cur"><i class="cov"></i><div class="nm">행복하지 말아요<span>M.C THE MAX</span></div></div><div class="li"><i class="cov"></i><div class="nm">첫빛<span>보이스랩 연습곡</span></div></div></div>' +
+      '<div class="stack" style="margin-top: var(--space-3); width: 100%"><div class="field">곡 이름이나 가수</div><div class="field val">조용한 파도</div></div>' +
+      '<h3>가사 줄, 음정 띠, 진행 선</h3>' + lyr() + '<div style="height: var(--space-4)"></div>' + lane() +
+      '<div class="prog" style="margin-top: var(--space-6)"><div class="t"><i></i></div><div class="time"><span>1:27</span><span>4:32</span></div></div>' +
+      '<h3>큰 숫자, 수치 칸, 가로 막대</h3>' +
+      '<div class="bigs"><div class="big">84<small>점</small></div><div class="hero">90<small>%</small></div></div>' +
+      '<dl class="facts" style="margin-top: var(--space-4)"><div><dt>부른 최저음</dt><dd>A2</dd></div><div><dt>부른 최고음</dt><dd>F#4</dd></div><div><dt>곡 음역</dt><dd>G2~G4</dd></div></dl>' +
+      '<ul class="hbars"><li><span>음정/박자</span><div class="track"><i style="width: 86%"></i></div><span class="v">86</span></li><li class="low"><span>고음</span><div class="track"><i style="width: 52%"></i></div><span class="v">52</span></li><li class="none"><span>롱톤</span><div class="track"></div><span class="v">–</span></li></ul>' +
+      '<h3>경고색: 오류와 고칠 자세</h3>' +
+      '<div class="alert"><span>마이크를 쓸 수 없어요</span><button class="btn small">다시 시도</button></div>' +
+      '<h3>머리와 폰 아래 메뉴(지금 페이지는 굵게만), 창</h3>' +
+      '<div class="mock"><div class="hd"><b>보이스랩</b><span>로그인</span></div><div class="dock"><span>홈</span><span class="on">연습실</span><span>성장기록</span><span>커뮤니티</span></div></div>' +
+      '<div class="mock" style="margin-top: var(--space-4)"><div class="scrim"></div><div class="sheet"><div class="shd">설정<button class="ic" aria-label="닫기">' + IC.x + '</button></div>' + line('옥타브 무시', sw(false)) + line('카메라', sw(true)) + '</div></div>';
+  }
+  $('comps').innerHTML = '<div class="pane" data-theme="light">' + comps() + '</div><div class="pane" data-theme="dark">' + comps() + '</div>';
+
+  // ---------- 부스 ----------
+  var wrap = $('boothwrap');
+  wrap.innerHTML = '<div class="booth" data-theme="dark" data-device="booth" style="position: relative"><div class="top"><b>행복하지 말아요</b><span><b>1:27</b> / 4:32</span></div>' +
+    lane() + '<div class="sc">84점</div><div class="lyr"><p class="cur"><b>지금 부를 가</b>사 줄</p><p class="nxt">다음 가사 줄</p></div></div>';
+  function fit() {
+    var k = wrap.clientWidth / 1920;
+    wrap.firstChild.style.transform = 'scale(' + k + ')';
+    wrap.style.height = Math.floor(1080 * k) + 'px';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>

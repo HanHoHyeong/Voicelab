@@ -1,0 +1,1662 @@
+/*
+ * 노래 화면 전용 스타일. 색은 styles/tokens.css의 토큰만 쓰고, 여기서는 토큰을 섞은 파생 값만 만든다.
+ * 기준은 노래방 부스의 가로 대형 화면(1920×1080)이고 좁은 화면에서는 한 줄로 쌓인다.
+ */
+.sing {
+  /* 판정은 색 없이 글자로 두고 Bad만 흐리게 한다(docs/design/DESIGN.md 5절 점수) */
+  --sing-perfect: var(--text);
+  --sing-great: var(--text);
+  --sing-good: var(--text);
+  --sing-bad: var(--text-faint);
+  --sing-ease: var(--ease);
+  --sing-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* 고르기·키 버튼의 높이 40(부스 80)과 스위치 크기. 토큰의 조작부 크기에서 만든다 */
+  --sing-choice: calc(var(--control-sm) * 10 / 9);
+  --sing-switch-w: calc(var(--control-sm) * 10 / 9);
+  --sing-switch-h: calc(var(--control) / 2);
+
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sing h1,
+.sing h2,
+.sing p,
+.sing ul,
+.sing ol,
+.sing dl,
+.sing dd {
+  margin: 0;
+  padding: 0;
+}
+
+.sing ul,
+.sing ol {
+  list-style: none;
+}
+
+.sing [hidden] {
+  display: none !important;
+}
+
+.sing-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sing-icon {
+  flex: none;
+}
+
+/* ───────── 버튼과 입력 ─────────
+ * 모양은 docs/design/DESIGN.md 5절과 견본 페이지(docs/design/specimen.html)를 따른다.
+ * 보통 버튼은 테두리 없이 글자만, 검은 채움은 주 버튼과 재생 버튼에만, 밑줄은 고르는 항목에만 쓴다.
+ */
+
+.sing-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-6);
+  border: var(--line) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.sing-button:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+.sing-button:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.sing :focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+/* 주 버튼: 글자색으로 채운다 */
+.sing-button--primary {
+  height: var(--control-lg);
+  border: 0;
+  background: var(--text);
+  color: var(--on-text);
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+}
+
+.sing-button--primary:disabled {
+  background: var(--track);
+  color: var(--text-muted);
+}
+
+/* 아이콘 버튼: 누르는 자리 44, 아이콘 22 */
+.sing-button--icon {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+}
+
+.sing-button--icon .sing-icon {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+/* 작은 버튼: 높이 36, 글자 13. 글자를 화면 가장자리나 줄 끝에 맞추고 누르는 자리는 글자 양옆으로 12씩 더 둔다(docs/design/DESIGN.md 5절) */
+.sing-button--small {
+  height: var(--control-sm);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  font-size: var(--text-2);
+}
+
+.sing-button--large {
+  height: var(--control-lg);
+}
+
+/* 재생 버튼: 지름 60의 원. 글자(재생·일시정지)는 보조 기술에만 남긴다 */
+.sing-button--play {
+  width: var(--play);
+  height: var(--play);
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+}
+
+.sing-button--play .sing-icon {
+  width: calc(var(--icon) + var(--space-1));
+  height: calc(var(--icon) + var(--space-1));
+}
+
+/* 켜고 끄기: 글자 뒤에 스위치(40×24, 켜지면 글자색 채움) */
+.sing-button--toggle {
+  gap: var(--space-3);
+}
+
+.sing-button--toggle::after {
+  flex: none;
+  width: var(--sing-switch-w);
+  height: var(--sing-switch-h);
+  border: var(--line) solid var(--text-muted);
+  border-radius: var(--sing-switch-h);
+  background: radial-gradient(
+    circle at calc(var(--sing-switch-h) / 2 - var(--line)) 50%,
+    var(--text-muted) calc(var(--sing-switch-h) / 3),
+    transparent calc(var(--sing-switch-h) / 3 + 0.5px)
+  );
+  content: '';
+}
+
+.sing-button--toggle[aria-pressed='true']::after {
+  border-color: var(--text);
+  background:
+    radial-gradient(
+      circle at calc(100% - var(--sing-switch-h) / 2 + var(--line)) 50%,
+      var(--on-text) calc(var(--sing-switch-h) / 3),
+      transparent calc(var(--sing-switch-h) / 3 + 0.5px)
+    )
+    var(--text);
+}
+
+/* 설정 한 줄: 왼쪽에 이름(보조 글자색), 오른쪽에 고르기·키 */
+.sing-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control);
+}
+
+.sing-field__label {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+/* 고르기: 글자를 나란히 놓고 고른 것만 굵은 글자와 밑줄.
+ * 밑줄과 세로줄은 배경 그림으로 긋는다. 안쪽 그림자(inset box-shadow)로 그으면 배율 150% 같은 화면에서
+ * 반대쪽 가장자리에 가는 선이 남는다(구간 고르기, 음역·카메라·곡 선택 화면도 같다) */
+.sing-segmented {
+  display: inline-flex;
+  gap: var(--space-6);
+}
+
+.sing-segmented__item {
+  height: var(--sing-choice);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.sing-segmented__item[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: linear-gradient(var(--text), var(--text)) left bottom / 100% var(--mark) no-repeat;
+}
+
+/* 키: − 값 +. −·+는 테두리 없는 글자이고 누르는 자리는 40 */
+.sing-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-4) + var(--space-1));
+}
+
+.sing-stepper .sing-button--icon {
+  width: var(--sing-choice);
+  height: var(--sing-choice);
+  margin: 0 calc(-1 * var(--space-3));
+}
+
+.sing-stepper .sing-button--icon .sing-icon {
+  width: calc(var(--icon) - var(--space-1));
+  height: calc(var(--icon) - var(--space-1));
+}
+
+.sing-stepper__value {
+  min-width: calc(var(--space-14) - var(--space-1));
+  font-size: var(--text-3);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+/* ───────── 노래 중 화면 ─────────
+ * 10차 시안: 머리(끝내기 ×, 표지, 곡 이름과 가수, 판정과 점수), 음정 띠, 가사 세 줄, 진행 선과 조작 줄.
+ * 부스는 조작 줄 없이 네 귀퉁이에 곡·시간·점수를 둔다(아래 "부스 노래 화면" 묶음).
+ * 이 묶음의 p 규칙은 위쪽 `.sing p` 초기화(margin·padding 0)보다 세도록 부모 클래스를 붙여 쓴다.
+ */
+
+/* 노래하는 동안은 앱 메뉴를 감춘다. 나가는 길은 머리의 ×(끝내기)다(시안의 노래 화면에 메뉴가 없다) */
+.app:has(.sing-screen) .app-nav {
+  display: none;
+}
+
+.sing-screen {
+  /* 카메라 창 너비: 폰 132, 부스 300(시안). 그 사이는 화면 너비를 따른다 */
+  --sing-camera-w: clamp(132px, 16vw, 300px);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 머리: 높이는 앱 메뉴와 같은 52(위 8 + 버튼 44). ×의 선이 화면 여백에 맞도록 왼쪽은 12만 띄운다 */
+.sing-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--page-x) 0 calc(var(--page-x) - var(--space-3));
+}
+
+.sing-head__cover {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius);
+  background: var(--track);
+  object-fit: cover;
+}
+
+.sing-head__song {
+  flex: 1;
+  min-width: 0;
+  line-height: var(--leading-title);
+}
+
+.sing-head__song h1,
+.sing-head__song p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sing-head__song h1 {
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+}
+
+.sing-head__song p {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+/* 판정과 실시간 점수. 판정은 색 없이 글자로 두고 Bad만 흐리게 한다(docs/design/DESIGN.md 5절 점수) */
+.sing-read {
+  flex: none;
+  line-height: var(--leading-title);
+  text-align: right;
+}
+
+.sing-read .sing-read__judge {
+  min-height: calc(var(--text-2) * var(--leading-title));
+  font-size: var(--text-2);
+  font-weight: var(--weight-semibold);
+  transform-origin: right center;
+  animation: sing-pop 180ms var(--sing-pop);
+}
+
+.sing-read .sing-read__judge[data-grade='bad'] {
+  color: var(--sing-bad);
+  animation: sing-shake 220ms var(--sing-ease);
+}
+
+.sing-read .sing-read__score {
+  font-size: var(--text-5);
+  font-weight: var(--weight-bold);
+}
+
+.sing-read__score small {
+  margin-left: var(--space-0-5);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+  font-weight: var(--weight-regular);
+}
+
+/* 음정 띠: 폰 132(시안), 컴퓨터는 화면 높이를 따라 250까지. 화면 양 끝까지 채운다 */
+.sing-lane {
+  position: relative;
+  flex: none;
+  height: 132px;
+  margin-top: var(--space-6);
+}
+
+.sing-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 가사 보기: 음정 띠를 감추고 가사가 남는 높이를 쓴다. 띠 자리(높이 0)는 남겨 일시정지 상자가 가사와 겹치지 않고 머리 바로 아래에 온다 */
+.sing-screen[data-view='lyrics'] .sing-lane {
+  height: 0;
+}
+
+.sing-screen[data-view='lyrics'] .sing-canvas {
+  display: none;
+}
+
+/* 일시정지: 음정 띠 가운데의 떠 있는 상자 */
+.sing-screen .sing-paused {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  padding: var(--space-2) var(--space-6);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-4);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+/* 가사: 앞 줄(흐린 글자), 지금 줄(굵게, 부른 만큼 글자색), 다음 줄(보조 글자색). 남는 높이의 가운데에 둔다 */
+.sing-lyrics {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 var(--page-x);
+  overflow: hidden;
+  letter-spacing: -0.01em;
+}
+
+/* 구간 반복 중이거나 카메라를 켜면 가사를 위로 올린다(반복 줄 아래, 카메라 창 위) */
+.sing-screen[data-loop] .sing-lyrics,
+.sing-screen[data-camera] .sing-lyrics {
+  justify-content: flex-start;
+  padding-top: var(--space-6);
+}
+
+.sing-lines .sing-lyrics__prev {
+  color: var(--text-faint);
+  font-size: var(--text-4);
+}
+
+.sing-lines .sing-lyrics__current {
+  padding: var(--space-4) 0;
+  font-size: var(--text-6);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-title);
+}
+
+.sing-lines .sing-lyrics__next {
+  color: var(--text-muted);
+  font-size: var(--text-4);
+}
+
+/* 음절은 부르는 만큼 왼쪽부터 글자색으로 채워지고, 아직 안 부른 부분은 보조 글자색이다 */
+.sing-syllable {
+  background-image: linear-gradient(90deg, var(--text) var(--fill, 0%), var(--text-muted) var(--fill, 0%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 시작 카운트다운과 구간 반복의 카운트인: 큰 숫자, 그 아래 곧 부를 줄 */
+.sing-count {
+  display: block;
+  font-size: var(--text-big);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-flat);
+  letter-spacing: -0.04em;
+  animation: sing-beat 260ms var(--sing-pop);
+}
+
+.sing-lines .sing-count + .sing-lyrics__next {
+  padding-top: var(--space-4);
+}
+
+/* 카메라 창: 가사 칸 오른쪽 아래. 영상 위에 녹화 버튼(오른쪽 위), "녹화본 있음"(왼쪽 위), 고칠 자세(아래 띠) */
+.sing-camera {
+  position: absolute;
+  right: var(--page-x);
+  bottom: var(--space-6);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: var(--sing-camera-w);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sheet);
+  background: var(--track);
+  font-size: var(--text-1);
+  line-height: var(--leading-title);
+}
+
+.sing-camera__empty {
+  color: var(--text-muted);
+}
+
+.sing-camera__view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sing-camera .sing-camera__hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.45em var(--space-1);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+.sing-camera .sing-camera__hint[data-error] {
+  color: var(--warn);
+}
+
+/* 판정 배지는 두지 않는다: 고칠 자세는 아래 힌트 줄 한 줄로 알린다(10차 시안. 둘 다 아래에 붙어 겹친다) */
+.sing-camera .posture-cam__badges {
+  display: none;
+}
+
+/* 녹화 버튼: 영상 위의 반투명 바탕에 점과 글자, 끝이 둥근 모양.
+ * 녹화 중에는 테두리·글자·점이 경고색이고 점이 네모가 된다(docs/design/DESIGN.md 5절 녹화 버튼) */
+.sing-camera__record {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.3em 0.7em;
+  border: 0;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.sing-camera__record[data-recording='true'] {
+  box-shadow: inset 0 0 0 var(--line) var(--warn);
+  color: var(--warn);
+}
+
+/* 점은 글자와 같은 색: 녹화 전에는 글자색, 녹화 중에만 경고색(견본 페이지와 같다) */
+.sing-camera__dot {
+  flex: none;
+  width: 0.64em;
+  height: 0.64em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sing-camera__record[data-recording='true'] .sing-camera__dot {
+  border-radius: 0.15em;
+}
+
+.sing-camera__saved {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  padding: 0.3em 0.6em;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* 아래: 진행 선(두께 2)과 양 끝의 시간, 조작 줄 */
+.sing-foot {
+  flex: none;
+  padding: 0 var(--page-x) calc(var(--space-8) + var(--space-1));
+}
+
+.sing-progress__track {
+  position: relative;
+  height: var(--mark);
+  background: var(--border);
+}
+
+.sing-progress__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* 반복 구간: 선 위아래로 4씩 나온 테두리 칸 */
+.sing-progress__loop {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  border: var(--mark) solid var(--text);
+  border-radius: var(--radius-bar);
+}
+
+.sing-foot .sing-progress__time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+.sing-progress__time b {
+  font-weight: var(--weight-regular);
+}
+
+.sing-progress__slash {
+  display: none;
+}
+
+/* 조작 줄: 왼쪽 "구간 반복", 가운데 처음부터·재생·전체화면, 오른쪽 "설정". 가운데 묶음이 화면 가운데에 오도록 세 칸으로 나눈다 */
+.sing-ctl {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: calc(var(--space-4) + var(--space-1));
+}
+
+.sing-ctl > .sing-button:first-child {
+  justify-self: start;
+}
+
+.sing-ctl > .sing-button:last-child {
+  justify-self: end;
+}
+
+.sing-ctl__mid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* 글자만 있는 버튼: 글자를 화면 여백에 맞추고 누르는 자리는 양옆으로 12씩 더 둔다 */
+.sing-button--text {
+  height: var(--tap);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+}
+
+/* 재생 버튼 안의 재생·일시정지는 채운 모양 */
+.sing-button--play .sing-icon {
+  fill: currentColor;
+}
+
+/* 컴퓨터: 음정 띠는 화면 높이를 따라 250까지, 지금 가사 줄은 화면의 주인공 크기(72) */
+@media (min-width: 761px) {
+  .sing-lane {
+    height: clamp(132px, 28vh, 250px);
+  }
+
+  .sing-lines .sing-lyrics__current {
+    font-size: var(--text-hero);
+  }
+
+  .sing-lines .sing-lyrics__prev,
+  .sing-lines .sing-lyrics__next {
+    font-size: var(--text-6);
+  }
+}
+
+/* ───────── 창(설정, 구간 반복, 반복 끝) ───────── */
+
+.sing-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  background: var(--scrim);
+}
+
+/* 떠 있는 면에 1px 테두리. 컴퓨터·부스는 오른쪽에서 나오고, 폰은 아래에서 올라온다(아래 좁은 화면 묶음) */
+.sing-sheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  padding: var(--space-2) var(--space-6) var(--space-6);
+  border: var(--line) solid var(--border);
+  border-right: 0;
+  background: var(--surface);
+  animation: sing-sheet var(--dur-2) var(--ease);
+}
+
+.sing-sheet:focus {
+  outline: none;
+}
+
+/* 제목 줄: 높이 52, 오른쪽에 닫기. ×의 선이 창 여백에 맞도록 버튼을 12 밖으로 낸다 */
+.sing-sheet__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--control) + var(--space-1));
+  margin-right: calc(-1 * var(--space-3));
+}
+
+.sing-sheet .sing-sheet__head h2 {
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+}
+
+/* 줄 끝의 −·+와 작은 버튼은 누르는 자리가 12 밖으로 나온다. 스크롤 칸을 양옆으로 그만큼 넓혀 가로 스크롤이 생기지 않게 한다 */
+.sing-sheet__body {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  overflow-y: auto;
+}
+
+/* 창의 주 버튼: 내용 바로 아래 16. 부스에서는 창 맨 아래 */
+.sing-sheet__main {
+  flex: none;
+  margin-top: var(--space-4);
+}
+
+/* 구간 고르기: 고르기와 같은 밑줄 */
+.sing-chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.sing-chip {
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.sing-chip[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: linear-gradient(var(--text), var(--text)) left bottom / 100% var(--mark) no-repeat;
+}
+
+/* 소절 목록: 줄 사이에 선이 없고, 고른 줄은 굵은 글자와 왼쪽 세로줄. 목록이 길면 목록만 스크롤된다 */
+.sing-loop .sing-sheet__body {
+  overflow: hidden;
+}
+
+.sing-sheet .sing-phrases {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: calc(var(--sing-choice) * 3);
+  margin-bottom: var(--space-4);
+  overflow-y: auto;
+}
+
+.sing-phrase {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--sing-choice);
+  padding: 0 0 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-3);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.sing-phrase[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: linear-gradient(var(--text), var(--text)) left top / var(--mark) 100% no-repeat;
+}
+
+.sing-phrase__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 구간 반복 중의 줄: 떠 있는 면에 1px 테두리. 위에 구간·회차·버튼 둘, 아래에 지난 회차 점수 */
+.sing-loopbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  margin-bottom: calc(var(--space-4) + var(--space-1));
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sing-loopbar__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+}
+
+.sing-loopbar__title .sing-icon {
+  width: calc(var(--icon) * 9 / 11);
+  height: calc(var(--icon) * 9 / 11);
+}
+
+.sing-loopbar__title strong {
+  font-weight: var(--weight-semibold);
+}
+
+.sing-loopbar__round {
+  color: var(--text-muted);
+}
+
+.sing-loopbar__actions {
+  display: inline-flex;
+  gap: var(--space-6);
+  margin-left: auto;
+}
+
+/* 회차별 점수: 이름, 막대(회색 채움), 점수, 1회차 대비 */
+.sing-sheet .sing-rounds,
+.sing-loopbar .sing-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sing-round {
+  display: grid;
+  grid-template-columns: calc(var(--space-10) + var(--space-1)) minmax(0, 1fr) var(--space-10) var(--space-8);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sing-round__name,
+.sing-round__delta {
+  color: var(--text-muted);
+}
+
+.sing-round__score,
+.sing-round__delta {
+  text-align: right;
+}
+
+.sing-loopbar .sing-rounds--compact {
+  flex-flow: row wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-2);
+}
+
+.sing-rounds--compact .sing-round {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* 반복 끝 창: "1회차보다" 아래에 큰 숫자, 회차별 막대, 다시 반복, 글자 버튼 셋 */
+.sing-loopdone .sing-loopdone__big {
+  margin-top: var(--space-1);
+}
+
+.sing-loopdone__big span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.sing-loopdone__big b {
+  font-size: var(--text-hero);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-title);
+  letter-spacing: -0.02em;
+}
+
+.sing-loopdone__big small {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-6);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+.sing-loopdone .sing-rounds {
+  margin-top: var(--space-4);
+}
+
+.sing-loopdone__acts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.sing-loopdone__acts .sing-button {
+  margin: 0;
+  padding: 0;
+}
+
+/* ───────── 결과 화면과 같이 쓰는 것 ───────── */
+
+/* 가로 막대: 두께 10, 빈 막대 색 위에 채움. 맞게 부른 정도(결과)는 청록, 회차 비교는 회색 */
+.sing-round__bar,
+.sing-bar__track {
+  display: block;
+  height: var(--bar);
+  overflow: hidden;
+  border-radius: var(--radius-bar);
+  background: var(--track);
+}
+
+.sing-round__bar i,
+.sing-bar__track i {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-bar);
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.sing-round__bar i {
+  background: var(--text-muted);
+}
+
+.sing [data-grade='perfect'] {
+  --grade: var(--sing-perfect);
+}
+
+.sing [data-grade='great'] {
+  --grade: var(--sing-great);
+}
+
+.sing [data-grade='good'] {
+  --grade: var(--sing-good);
+}
+
+.sing [data-grade='bad'] {
+  --grade: var(--sing-bad);
+}
+
+/* ───────── 부스 노래 화면 ─────────
+ * 10차 시안: 조작 줄 없이 왼쪽 위에 표지와 곡, 오른쪽 위에 "1:27 / 4:32", 오른쪽 아래에 점수, 맨 아래에 진행 선(두께 6).
+ * 음정 띠는 위에서 232에 높이 250. 가사는 지금 줄(108)과 다음 줄(60)만 둔다.
+ * 부스를 무엇으로 조작하는지는 정하지 않아서(docs/design/DESIGN.md 2절) 앱에 있던 단축키로 조작한다.
+ */
+[data-device='booth'] .sing-screen {
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .sing-head {
+  padding: 0;
+}
+
+[data-device='booth'] .sing-head__close,
+[data-device='booth'] .sing-ctl,
+[data-device='booth'] .sing-read__judge,
+[data-device='booth'] .sing-lyrics__prev {
+  display: none;
+}
+
+[data-device='booth'] .sing-head__cover {
+  width: calc(var(--space-6) * 2);
+  height: calc(var(--space-6) * 2);
+}
+
+[data-device='booth'] .sing-read {
+  position: absolute;
+  right: var(--page-x);
+  bottom: var(--space-8);
+  z-index: 3;
+}
+
+[data-device='booth'] .sing-read__score small {
+  margin-left: var(--space-1);
+}
+
+[data-device='booth'] .sing-screen[data-camera] .sing-read {
+  right: calc(var(--page-x) + var(--sing-camera-w) + var(--space-6));
+}
+
+[data-device='booth'] .sing-lane {
+  height: 250px;
+  margin: calc(var(--space-8) + var(--space-1)) calc(-1 * var(--page-x)) 0;
+}
+
+/* 가사 칸은 자리를 잡지 않고(카메라 창과 반복 줄이 화면을 기준으로 놓인다) 음정 띠 아래 112에서 시작한다 */
+[data-device='booth'] .sing-lyrics,
+[data-device='booth'] .sing-screen[data-loop] .sing-lyrics,
+[data-device='booth'] .sing-screen[data-camera] .sing-lyrics {
+  position: static;
+  justify-content: flex-start;
+  padding: var(--space-14) 0 0;
+  overflow: visible;
+}
+
+[data-device='booth'] .sing-lines .sing-lyrics__current {
+  padding: 0;
+  font-size: var(--text-hero);
+  letter-spacing: -0.02em;
+}
+
+[data-device='booth'] .sing-lines .sing-lyrics__next {
+  padding-top: var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--text-6);
+}
+
+[data-device='booth'] .sing-camera {
+  right: var(--page-x);
+  bottom: var(--space-8);
+}
+
+/* 구간 반복 중의 줄은 위쪽 가운데(왼쪽 위 곡과 오른쪽 위 시간 사이) */
+[data-device='booth'] .sing-loopbar {
+  position: absolute;
+  top: var(--space-8);
+  left: 50%;
+  z-index: 3;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+[data-device='booth'] .sing-foot {
+  padding: 0;
+}
+
+[data-device='booth'] .sing-progress__track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--mark) * 1.5);
+}
+
+[data-device='booth'] .sing-foot .sing-progress__time {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--page-x);
+  display: block;
+  margin: 0;
+  font-size: var(--text-2);
+}
+
+[data-device='booth'] .sing-progress__time b {
+  color: var(--text);
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+}
+
+[data-device='booth'] .sing-progress__slash {
+  display: inline;
+}
+
+[data-device='booth'] .sing-sheet {
+  width: 820px;
+  padding: calc(var(--space-6) - var(--space-1)) var(--space-8) var(--space-6);
+}
+
+[data-device='booth'] .sing-sheet__main {
+  margin-top: auto;
+}
+
+/* ───────── 곡 지도 (준비·결과 화면 공용) ─────────
+ * 테두리와 바탕 없이 음만 그린다. 준비 화면: 내 음역 띠(선 색), 띠 안의 음(보조 글자색), 띠 밖의 음(글자색).
+ * 결과 화면: 맞은 음(청록), 벗어난 음(흐린 글자색), 안 부른 음(빈 막대 색). 아래에 구간 이름(docs/design/DESIGN.md 5절)
+ */
+
+.sing-map {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: var(--space-4) 0 0;
+}
+
+/* 높이 150(시안). 넓은 준비 화면에서는 남는 높이를 채운다 */
+.sing-map__plot {
+  position: relative;
+  flex: none;
+  height: 150px;
+}
+
+.sing-map__plot svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sing-map__band {
+  fill: var(--border);
+}
+
+/* 키를 바꾸면 노트가 내 음역 띠를 기준으로 미끄러진다 */
+.sing-map__notes {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+/* 음 하나는 화면 기준 두께 5(부스 11)의 짧은 선. 끝을 네모로 내밀어 짧은 음도 작은 네모로 보인다(시안의 작은 막대) */
+.sing-map__notes line {
+  --sing-note: var(--text-muted);
+
+  stroke: var(--sing-note);
+  stroke-width: calc(var(--bar) / 2);
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+
+.sing-map__notes line[data-out='true'] {
+  --sing-note: var(--text);
+}
+
+.sing-map__notes line[data-state='hit'] {
+  --sing-note: var(--accent);
+}
+
+.sing-map__notes line[data-state='miss'] {
+  --sing-note: var(--text-faint);
+}
+
+.sing-map__notes line[data-state='none'] {
+  --sing-note: var(--track);
+}
+
+.sing-map__band-label {
+  position: absolute;
+  right: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+  line-height: var(--leading-flat);
+  transform: translateY(-50%);
+}
+
+.sing-map__labels {
+  position: relative;
+  flex: none;
+  height: calc(var(--space-4) + var(--space-0-5));
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+/* 구간 이름은 그 구간 너비 안에 다 들어갈 때만 보인다. 안 들어가면 앞의 폭 0·높이 한 줄짜리 칸 때문에 다음 줄로 밀려 잘린다 */
+.sing-map__labels span {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  height: calc(var(--text-1) * var(--leading-body));
+  padding-right: var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sing-map__labels span::before {
+  flex: none;
+  width: 0;
+  height: 100%;
+  content: '';
+}
+
+/* ───────── 준비 화면 ─────────
+ * 폰: 곡 이름, (알림), 곡 지도, 내 음역 밖의 음, 수치, 설정 줄, 버튼을 한 줄로 쌓고 버튼은 화면 아래로.
+ * 넓은 화면(컴퓨터, 부스): 왼쪽에 곡 이름·지도·수치, 오른쪽(너비 320, 부스 640)에 설정 줄과 버튼
+ */
+
+.sing-setup {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: var(--space-6) var(--page-x) var(--space-8);
+}
+
+.sing-setup__main,
+.sing-setup__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sing-setup__side {
+  flex: 1;
+}
+
+.sing-setup__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sing-setup__name {
+  min-width: 0;
+}
+
+.sing-setup__head h1 {
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+}
+
+.sing-setup__artist {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+/* 지도 아래 한 줄. 앞의 짧은 막대는 띠 밖의 음과 같은 글자색 */
+.sing-setup__cap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--text-2);
+}
+
+.sing-setup__cap i {
+  flex: none;
+  width: calc(var(--bar) * 1.4);
+  height: calc(var(--bar) / 2);
+  border-radius: calc(var(--radius-bar) - 1px);
+  background: var(--text);
+}
+
+.sing-setup .sing-facts {
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.sing-setup .sing-facts > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.sing-setup .sing-lines {
+  margin-top: var(--space-3);
+}
+
+.sing-setup__rec {
+  font-weight: var(--weight-semibold);
+}
+
+.sing-setup__acts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+/* 수치 칸: 이름(보조 글자색) 아래에 값. 칸 사이에 선 없음 */
+.sing-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+}
+
+.sing-facts dt {
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+.sing-facts dd {
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* 설정 줄을 쌓은 묶음(준비 화면, 설정 창). 켜고 끄기도 한 줄로: 왼쪽에 이름, 오른쪽에 스위치 */
+.sing-lines .sing-button--toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--control);
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+/* 알림: 상자 없이 경고색 굵은 글자 한 줄, 오른쪽에 글자 버튼(docs/design/DESIGN.md 5절 알림) */
+.sing-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.sing-alert__title {
+  color: var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
+@media (min-width: 761px) {
+  .sing-setup {
+    flex-direction: row;
+    gap: calc(var(--space-6) * 2);
+    padding-top: var(--space-8);
+  }
+
+  .sing-setup__main {
+    flex: 1;
+  }
+
+  .sing-setup__side {
+    flex: none;
+    width: calc(var(--space-8) * 10);
+  }
+
+  .sing-setup .sing-map {
+    flex: 1;
+  }
+
+  .sing-setup .sing-map__plot {
+    flex: 1;
+    height: auto;
+    min-height: 150px;
+  }
+
+  .sing-setup .sing-facts {
+    padding-top: var(--space-4);
+  }
+
+  .sing-setup .sing-lines {
+    margin-top: 0;
+  }
+}
+
+/* 부스: 화면 가장자리 여백 위아래 64·좌우 96, 두 버튼 사이 32 */
+[data-device='booth'] .sing-setup {
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .sing-setup__acts {
+  gap: var(--space-4);
+}
+
+/* ───────── 결과 화면 ─────────
+ * 10차 시안. 폰: 곡 이름, 큰 점수, 부른 음 셋, 버튼, (녹화본), 노트별 판정, 항목별 점수, 소절별 점수를 한 줄로 쌓는다.
+ * 넓은 화면: 왼쪽(컴퓨터 400, 부스 640)에 곡 이름부터 노트별 판정까지, 오른쪽에 항목별·소절별 점수. 컴퓨터 시안은 없어 부스의 두 칸을 따랐다.
+ * 부스는 화면 높이에 맞추고 버튼을 왼쪽 맨 아래에 두며, 소절 목록만 그 안에서 스크롤된다
+ */
+
+.sing-result {
+  padding: var(--space-6) var(--page-x) var(--space-8);
+}
+
+.sing-result__main,
+.sing-result__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sing-result__title {
+  overflow: hidden;
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sing-result__title:focus {
+  outline: none;
+}
+
+/* 큰 점수: 가장 큰 숫자 굵기 700, 뒤에 "점"(보조 글자색) */
+.sing-result .sing-result__big {
+  margin-top: var(--space-6);
+  font-size: var(--text-big);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-flat);
+  letter-spacing: -0.04em;
+}
+
+.sing-result__big small {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-6);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+/* 부른 음 셋: 이름(보조 글자색) 아래에 값, 같은 너비의 세 칸 */
+.sing-result .sing-result__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.sing-result__stats dt {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.sing-result__stats dd {
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+  white-space: nowrap;
+}
+
+/* 버튼: 주 버튼(다시 부르기) 아래에 글자 버튼(처음 화면) */
+.sing-result__acts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-6);
+}
+
+/* 녹화본(camera/RecordingRow, 모양은 camera.css): 점수 묶음 아래 24 */
+.sing-result .camera-recording {
+  flex: none;
+  margin-top: var(--space-6);
+}
+
+/* 노트별 판정, 항목별 점수, 소절별 점수의 제목: 위 32, 아래 8 */
+.sing-result section > h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: var(--text-3);
+  font-weight: var(--weight-semibold);
+}
+
+/* 판정 횟수: 이름(보조 글자색) 뒤에 굵은 숫자 */
+.sing-result .sing-result__judge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.sing-result__judge b {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* 항목별 점수: 이름, 막대(청록), 점수. 값이 없는 항목은 흐린 글자와 "–" */
+.sing-result .sing-bars,
+.sing-result .sing-phrase-scores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.sing-bar {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr) var(--space-8);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sing-bar[data-empty='true'] {
+  color: var(--text-faint);
+}
+
+.sing-bar__value {
+  text-align: right;
+}
+
+/* 소절별 점수: 번호, 가사(길면 끝을 자른다), 막대, 점수. 가장 낮은 소절은 굵게 하고 그 아래에 "가장 낮은 소절"과 "이 소절 다시 연습" */
+.sing-phrase-scores li {
+  display: grid;
+  grid-template-columns: calc(var(--space-4) + var(--space-1)) minmax(0, 1fr) calc(var(--space-8) * 2) var(--space-8);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.sing-phrase-scores__number {
+  color: var(--text-muted);
+}
+
+.sing-phrase-scores__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sing-phrase-scores li[data-weakest='true'] {
+  font-weight: var(--weight-bold);
+}
+
+.sing-phrase-scores li[data-weakest='true'] .sing-phrase-scores__number {
+  color: var(--text);
+}
+
+.sing-phrase-scores__note {
+  display: flex;
+  grid-column: 2 / -1;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--text-muted);
+  font-size: var(--text-1);
+  font-weight: var(--weight-regular);
+}
+
+.sing-phrase-scores__note .sing-button {
+  color: inherit;
+}
+
+/* 컴퓨터: 두 칸. 오른쪽 첫 제목은 왼쪽 곡 이름과 높이를 맞춘다 */
+@media (min-width: 761px) {
+  .sing-result {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--space-6) * 2);
+    padding-top: var(--space-8);
+  }
+
+  .sing-result__main {
+    flex: none;
+    width: calc(var(--space-10) * 10);
+  }
+
+  .sing-result__side {
+    flex: 1;
+  }
+
+  .sing-result .sing-result__side > section:first-child > h2 {
+    margin-top: 0;
+  }
+}
+
+/* 부스: 화면 높이에 맞춘 두 칸(왼쪽 640, 사이 96). 크기는 시안 값이다 */
+[data-device='booth'] .sing-result {
+  align-items: stretch;
+  height: 100%;
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .sing-result__main {
+  width: calc(var(--space-8) * 10);
+}
+
+[data-device='booth'] .sing-result__side {
+  min-height: 0;
+}
+
+[data-device='booth'] .sing-result .sing-result__big {
+  margin-top: var(--space-2);
+}
+
+[data-device='booth'] .sing-result .sing-result__stats {
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 0 calc(var(--space-4) + var(--space-1));
+  margin-top: var(--space-4);
+}
+
+[data-device='booth'] .sing-result__stats dd {
+  font-size: var(--text-4);
+}
+
+[data-device='booth'] .sing-result section > h2 {
+  margin-top: calc(var(--space-4) + var(--space-1));
+}
+
+/* 높이 110의 작은 지도라 음 두께를 준비 화면의 반(5.5)으로 줄인다(시안의 음은 두께 4) */
+[data-device='booth'] .sing-result .sing-map__plot {
+  height: 110px;
+}
+
+[data-device='booth'] .sing-result .sing-map__notes line {
+  stroke-width: calc(var(--bar) / 4);
+}
+
+[data-device='booth'] .sing-result__acts {
+  flex-direction: row;
+  gap: var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
+[data-device='booth'] .sing-result__acts .sing-button--primary {
+  width: 360px;
+}
+
+[data-device='booth'] .sing-result .sing-bars,
+[data-device='booth'] .sing-result .sing-phrase-scores {
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+[data-device='booth'] .sing-bar {
+  grid-template-columns: 180px minmax(0, 1fr) 56px;
+}
+
+[data-device='booth'] .sing-phrase-scores li {
+  grid-template-columns: 40px minmax(0, 1fr) 240px 56px;
+}
+
+/* 소절 목록은 남는 높이 안에서만 스크롤된다. "이 소절 다시 연습"이 줄 끝 밖으로 나오는 만큼 스크롤 칸을 양옆으로 넓힌다.
+   스크롤 막대는 감춘다(막대 자리만큼 점수가 항목별 점수의 점수보다 안쪽으로 밀린다) */
+[data-device='booth'] .sing-result__phrases {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-device='booth'] .sing-result .sing-phrase-scores {
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-3));
+  padding-right: var(--space-3);
+  padding-left: var(--space-3);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+[data-device='booth'] .sing-result .sing-phrase-scores::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────── 움직임 ───────── */
+
+@keyframes sing-pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@keyframes sing-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes sing-beat {
+  from {
+    opacity: 0.4;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes sing-sheet {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-3));
+  }
+}
+
+@keyframes sing-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sing *,
+  .sing *::before,
+  .sing *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ───────── 좁은 화면 ───────── */
+
+/* 폰 너비(토큰 파일의 경계 760px): 창은 아래에서 올라오고 위쪽 두 모서리만 둥글다 */
+@media (max-width: 760px) {
+  .sing-sheet {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 85%;
+    border-right: var(--line) solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    animation-name: sing-sheet-up;
+  }
+}

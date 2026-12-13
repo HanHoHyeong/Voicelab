@@ -1,0 +1,682 @@
+/* 자세 카메라. 색·간격은 styles/tokens.css의 토큰만 쓴다. */
+
+/* ── 미리보기(PostureCamera, PostureView): 부모 크기에 맞춰 채운다 ── */
+.posture-cam {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* 부모 높이가 정해져 있지 않을 때의 기본 비율 */
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  container-type: size;
+}
+
+.posture-cam__video,
+.posture-cam__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 거울 모드 */
+  transform: scaleX(-1);
+}
+
+.posture-cam__video[hidden] {
+  display: none;
+}
+
+.posture-cam__overlay {
+  pointer-events: none;
+}
+
+.posture-cam__badges {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.posture-cam__badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text-muted);
+  /* 작게 들어가도 읽히도록 컨테이너 크기에 맞춘다 */
+  font-size: clamp(11px, 5cqw, 16px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.posture-cam__badge[data-tone='good'] {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.posture-cam__badge[data-tone='bad'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.posture-cam__notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: clamp(11px, 4.5cqw, 16px);
+  text-align: center;
+  overflow: auto;
+}
+
+.posture-cam__notice p {
+  margin: 0;
+}
+
+/* ── 단독 화면(10차 시안) ──
+ * 폰은 거울, 지금 고칠 한 문장, 항목별 막대, 자세 점수, 작은 버튼, 녹화 버튼을 위에서부터 쌓는다.
+ * 넓은 화면(컴퓨터·부스)은 왼쪽에 거울과 작은 버튼, 오른쪽에 문장·막대·점수와 녹화 버튼을 둔다(부스 시안. 컴퓨터 시안은 없다).
+ * 설명 문장과 구분선은 두지 않는다. 경고색은 고칠 자세, 오류, 녹화 중에만 쓴다.
+ */
+.camera-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: var(--space-6) var(--page-x) var(--space-8);
+  font-size: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+/* 기본 여백 없애기. 특이도 0이라 아래의 클래스 규칙이 언제나 이긴다 */
+:where(.camera-page) :where(h1, h2, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.camera-page) :where(ul, ol) {
+  list-style: none;
+}
+
+.camera-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── 거울: 4:3, 빈 막대 색 바탕. 꺼져 있으면 바탕 없이 점선 테두리만 ── */
+.camera-stage {
+  position: relative;
+  flex: none;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--track);
+}
+
+.camera-stage[data-off] {
+  border: var(--line) dashed var(--text-faint);
+  background: none;
+}
+
+.camera-stage .posture-cam {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* 고칠 자세 표시: 왼쪽 아래의 끝이 둥근 이름표. 고칠 자세는 경고색 굵은 글자와 테두리, 바른 자세는 글자색 */
+.camera-stage .posture-cam__badges {
+  right: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+  gap: var(--space-2);
+}
+
+.camera-stage .posture-cam__badge {
+  display: grid;
+  place-items: center;
+  height: calc(var(--space-6) + var(--space-1));
+  padding: 0 var(--space-3);
+  border: var(--line) solid var(--text-faint);
+  border-radius: calc((var(--space-6) + var(--space-1)) / 2);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+  font-weight: var(--weight-regular);
+}
+
+.camera-stage .posture-cam__badge[data-tone='good'] {
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+
+.camera-stage .posture-cam__badge[data-tone='bad'] {
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
+/* 기준 자세 잡기: 고칠 자세 표시를 감추고, 거울 위를 바탕색으로 덮어 가장 큰 숫자(128, 부스 216)로 센다 */
+.camera-stage[data-counting] .posture-cam__badges {
+  display: none;
+}
+
+.camera-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  text-align: center;
+}
+
+.camera-count b {
+  font-size: var(--text-big);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-flat);
+}
+
+/* ── 지금 고칠 한 문장: 이 화면에서 가장 큰 글자(29, 부스 60). 켤 수 없을 때만 경고색 ── */
+.camera-say {
+  margin-top: var(--space-4);
+  font-size: var(--text-6);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-title);
+}
+
+.camera-say[data-tone='error'] {
+  color: var(--warn);
+}
+
+/* ── 항목별 막대: 이름 | 막대 | 상태. 줄 높이 32, 세로선이 고칠 자세로 올리는 기준 ── */
+.camera-meters {
+  display: grid;
+  grid-template-columns:
+    calc(var(--space-10) * 2 + var(--space-3)) minmax(0, 1fr)
+    minmax(calc(var(--space-6) * 2 + var(--space-3)), max-content);
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.camera-meter {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  height: var(--space-8);
+}
+
+.camera-meter__track {
+  position: relative;
+  height: var(--space-2);
+  border-radius: var(--radius-bar);
+  background: var(--border);
+}
+
+.camera-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-faint);
+  transition: width var(--dur-1) linear;
+}
+
+.camera-meter__tick {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  width: calc(var(--mark) / 2);
+  background: var(--text-muted);
+}
+
+.camera-meter__state {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 기준에 가까우면 글자색과 진한 막대, 넘으면 막대와 상태가 경고색 */
+.camera-meter[data-state='near'],
+.camera-meter[data-state='over'] {
+  color: var(--text);
+}
+
+.camera-meter[data-state='near'] .camera-meter__fill {
+  background: var(--text-muted);
+}
+
+.camera-meter[data-state='over'] .camera-meter__fill {
+  background: var(--warn);
+}
+
+.camera-meter[data-state='over'] .camera-meter__state {
+  color: var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── 자세 점수: 이름표 왼쪽, 숫자(22, 부스 60) 오른쪽 ── */
+.camera-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control);
+  margin-top: var(--space-2);
+}
+
+.camera-score span {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.camera-score b {
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-flat);
+}
+
+/* ── 버튼 ──
+ * 작은 버튼: 테두리 없이 글자만, 높이 36, 글자 13. 글자를 줄 끝에 맞추고 누르는 자리는 양옆으로 12씩 더 둔다
+ * (docs/design/DESIGN.md 5절, 노래 화면의 작은 버튼과 같다) */
+.camera-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-sm);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-2);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.camera-btn:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+.camera-btn:focus-visible,
+.camera-debug summary:focus-visible,
+.camera-page input:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+.camera-btn:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.camera-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-3);
+}
+
+/* 알림: 상자 없이 경고색 굵은 글자 한 줄(docs/design/DESIGN.md 5절 알림) */
+.camera-alert {
+  margin-top: var(--space-3);
+  color: var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── 녹화 ──
+ * 녹화 버튼: 보통 버튼 크기에 보조 글자색 1px 테두리, 앞에 동그란 점. 테두리는 이 버튼에만 남긴다.
+ * 녹화 중에는 테두리·글자·점이 경고색이고 점이 네모가 된다(docs/design/DESIGN.md 5절 녹화 버튼).
+ * 점은 글자와 같은 색이라 녹화 전에는 글자색이다(노래 화면의 녹화 버튼과 같다. 시안은 녹화 전에도 경고색) */
+.camera-rec {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-3);
+}
+
+.camera-btn--rec {
+  height: var(--control);
+  margin: 0;
+  padding: 0 var(--space-6);
+  border-color: var(--text-muted);
+  font-size: var(--text-3);
+}
+
+.camera-btn--rec[data-recording] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.camera-btn__dot {
+  flex: none;
+  width: calc(var(--space-2) + var(--space-0-5));
+  height: calc(var(--space-2) + var(--space-0-5));
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.camera-btn--rec[data-recording] .camera-btn__dot {
+  border-radius: var(--space-0-5);
+}
+
+.camera-btn__time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 녹화본 한 줄(RecordingRow, 결과 화면도 쓴다): 작은 화면(120×90, 부스 240×180) 오른쪽에 저장·지우기, 그 아래 길이와 크기 */
+.camera-recording {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.camera-recording__thumb {
+  position: relative;
+  flex: none;
+  width: calc(var(--space-10) * 3);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--track);
+}
+
+.camera-recording__thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-recording__thumb video:fullscreen {
+  object-fit: contain;
+}
+
+/* 재생 전에는 영상 위에 빈 막대 색을 덮고 가운데에 재생 모양(시안의 회색 칸) */
+.camera-recording__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--track) 60%, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.camera-recording .camera-recording__play:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: calc(-2 * var(--focus-width));
+}
+
+.camera-recording__play svg {
+  width: calc(var(--icon) + var(--space-1));
+  height: calc(var(--icon) + var(--space-1));
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.camera-recording__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.camera-recording .camera-recording__meta {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+/* ── 개발용: 테스트 입력과 수치(시안에 없다). 맨 아래에 작은 보조 글자로 접어 둔다 ── */
+.camera-debug {
+  margin-top: var(--space-8);
+}
+
+.camera-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+}
+
+.camera-muted {
+  color: var(--text-muted);
+  font-size: 0.875em;
+}
+
+/* 입력 선택: 고른 것만 굵은 글자와 밑줄. 밑줄은 배경 그림으로 긋는다(음역 화면의 고르기와 같은 이유) */
+.camera-btn[aria-pressed] {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+}
+
+.camera-btn[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: linear-gradient(var(--text), var(--text)) left bottom / 100% var(--mark) no-repeat;
+}
+
+.camera-debug summary {
+  width: fit-content;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+  cursor: pointer;
+}
+
+.camera-debug summary:hover,
+.camera-debug[open] summary {
+  color: var(--text);
+}
+
+.camera-debug__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.camera-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.camera-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.camera-sliders > label {
+  display: grid;
+  grid-template-columns: 7.5em 1fr 4em;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875em;
+}
+
+.camera-sliders input[type='range'] {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+.camera-sliders output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.camera-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875em;
+}
+
+.camera-check input {
+  accent-color: var(--text);
+}
+
+.camera-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125em;
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-table th,
+.camera-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-weight: 400;
+}
+
+.camera-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.camera-table td:last-child,
+.camera-table th:last-child {
+  padding-right: 0;
+}
+
+.camera-table thead th {
+  color: var(--text-muted);
+}
+
+.camera-table tr[data-over] td:last-child {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.camera-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: 0.8125em;
+}
+
+.camera-facts > div {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: var(--space-2);
+}
+
+.camera-facts dt {
+  color: var(--text-muted);
+}
+
+.camera-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 넓은 화면(컴퓨터, 부스) ──
+ * 왼쪽 칸: 거울, 그 아래 작은 버튼(위 24, 부스 48)과 개발용 접힌 줄. 오른쪽 칸: 문장, 막대(위 24), 점수(위 16), 녹화.
+ * 컴퓨터는 오른쪽 칸 400에 녹화를 작은 버튼과 같은 높이에 두고, 부스는 왼쪽 칸 960(시안 값)에 녹화를 맨 아래에 둔다 */
+@media (min-width: 761px) {
+  .camera-page {
+    display: grid;
+    grid-template-areas:
+      'stage side'
+      'controls rec'
+      'debug rec';
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) calc(var(--space-10) * 10);
+    column-gap: calc(var(--space-6) * 2);
+    padding-top: var(--space-8);
+  }
+
+  .camera-stage {
+    grid-area: stage;
+  }
+
+  .camera-page__side {
+    grid-area: side;
+  }
+
+  .camera-controls {
+    grid-area: controls;
+  }
+
+  .camera-rec {
+    grid-area: rec;
+    align-self: start;
+    margin-top: var(--space-6);
+  }
+
+  .camera-debug {
+    grid-area: debug;
+    align-self: start;
+    margin-top: var(--space-4);
+  }
+
+  .camera-say {
+    margin-top: 0;
+  }
+
+  .camera-meters {
+    margin-top: var(--space-6);
+  }
+
+  .camera-score {
+    margin-top: var(--space-4);
+  }
+
+  .camera-buttons {
+    margin-top: var(--space-6);
+  }
+
+  .camera-btn--rec {
+    align-self: flex-start;
+  }
+}
+
+[data-device='booth'] .camera-page {
+  grid-template-columns: calc(var(--space-10) * 12) minmax(0, 1fr);
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .camera-rec {
+  align-self: end;
+  margin-top: 0;
+}

@@ -15,7 +15,10 @@ const contentTypes = {
 };
 
 async function collect(directory,prefix) {
-  const files = await readdir(directory,{withFileTypes:true});
+  const files = await readdir(directory,{withFileTypes:true}).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
   const entries = [];
   for (const file of files) {
     const type = contentTypes[extname(file.name)];
@@ -29,9 +32,14 @@ async function collect(directory,prefix) {
 const assets = Object.fromEntries([
   ...await collect(dist,'/'),
   ...await collect(new URL('assets/',dist),'/assets/'),
+  ...await collect(new URL('sing/',dist),'/sing/'),
+  ...await collect(new URL('sing/assets/',dist),'/sing/assets/'),
 ]);
 for (const path of ['/index.html','/app.js','/manifest.webmanifest','/assets/vocal-studio.jpg']) {
   if (!Object.hasOwn(assets,path)) throw new Error('Missing public asset: '+path);
+}
+if (!Object.hasOwn(assets,'/sing/index.html')) {
+  throw new Error('Missing /sing/index.html: run "npm run build:sing" first (once: "npm --prefix sing ci")');
 }
 
 const worker = new URL('server/',dist);
@@ -47,7 +55,7 @@ const source = authSource + '\nconst assets = '+JSON.stringify(assets)+';\n'+
   '    const {pathname} = new URL(request.url);\n'+
   '    if (pathname.startsWith("/auth/")) return createAuthHandler(env)(request,request.headers.get("CF-Connecting-IP"));\n'+
   '    if (!["GET","HEAD"].includes(request.method)) return new Response(null,{status:405,headers:{Allow:"GET, HEAD"}});\n'+
-  '    const path = pathname === "/" ? "/index.html" : pathname;\n'+
+  '    const path = pathname.endsWith("/") ? pathname+"index.html" : pathname;\n'+
   '    if (!Object.hasOwn(assets,path)) return new Response(null,{status:404});\n'+
   '    const [type, data] = assets[path];\n'+
   '    const body = request.method === "HEAD" ? null : Uint8Array.from(atob(data),character=>character.charCodeAt(0));\n'+

@@ -66,24 +66,18 @@ function drawVoice(canvas,points) {
   const max=voiced.length ? Math.ceil(Math.max(...voiced.map(frame=>frame.pitch))+2) : 72;
   const x=time => 34+(time-end+12)/12*(width-46);
   const y=pitch => height-13-(pitch-min)/(max-min)*(height-26);
-  ctx.strokeStyle='#90a3992c';
-  ctx.beginPath();
-  for (let second=0;second<=12;second+=2) {
-    const column=x(end-12+second);
-    ctx.moveTo(column,13);
-    ctx.lineTo(column,height-13);
-  }
-  ctx.stroke();
-  ctx.strokeStyle='#90a39946';
-  ctx.fillStyle='#b4c0b7';
-  ctx.font='11px system-ui';
+  const style=getComputedStyle(document.documentElement), token=name=>style.getPropertyValue(name).trim();
+  // 가로 기준선 다섯 줄만 둔다(10차 시안). 세로 선은 두지 않는다
+  ctx.strokeStyle=token('--border');
+  ctx.fillStyle=token('--text-muted');
+  ctx.font='11px '+token('--font');
   for (let line=0;line<=4;line++) {
     const pitch=Math.round(min+(max-min)*line/4);
     ctx.beginPath();ctx.moveTo(34,y(pitch));ctx.lineTo(width-12,y(pitch));ctx.stroke();
     ctx.fillText(noteLabel(pitch),4,y(pitch)+4);
   }
   ctx.beginPath();
-  ctx.strokeStyle='#cfef79';
+  ctx.strokeStyle=token('--text');
   ctx.lineWidth=2;
   ctx.lineJoin='round';
   ctx.lineCap='round';
@@ -128,6 +122,7 @@ export function initMrCoach() {
   let hold=0;
   const draw=() => drawVoice(canvas,points);
   new ResizeObserver(draw).observe(canvas);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 
   function stopLoop(announce=false) {
     clearInterval(loopTimer);
@@ -358,7 +353,7 @@ export function initMrCoach() {
       to.value='';
       resetVoice();
       playerStatus.textContent=video ? '' : 'YouTube에서 반주를 찾거나 영상 링크를 붙여 넣으세요';
-      micStatus.textContent='이어폰을 쓰고 내 목소리를 분석해 보세요';
+      micStatus.textContent='';
     },
     hide() {
       if (container.hidden) return;

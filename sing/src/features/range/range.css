@@ -1,0 +1,589 @@
+/*
+ * 음역대 화면(내 음역, 음역 테스트, 직접 수정). 10차 시안을 따르고, 색과 간격은 styles/tokens.css의 토큰만 쓴다.
+ * 건반이 화면의 음높이 축이다: 진성 음역은 건반 아래 진한 막대, 가성은 옅은 막대, 기준음은 글자색으로 채운 건반,
+ * 들리는 음은 건반 위의 작은 표시. 청록은 음을 유지한 시간에만 쓴다. 설명 문장은 두지 않는다.
+ * 폰은 위에서부터 쌓고 버튼 묶음을 화면 맨 아래에 둔다. 넓은 화면(컴퓨터·부스)은 버튼을 한 줄로 놓고,
+ * 측정 중에는 기준음 오른쪽에 음정 막대를 둔다(부스 측정 시안. 컴퓨터 시안은 없다).
+ */
+
+/* 건반의 흰 건반과 검은 건반. 밝기마다 짝이 달라(밝게: 떠 있는 면과 보조 글자색, 어둡게: 빈 막대 색과 바탕) 밝기별로 고른다.
+   토큰 파일에는 이 짝이 없다. 10차 시안의 --key-w, --key-b와 같은 값이다. */
+.range-page {
+  --range-key-white: var(--surface);
+  --range-key-black: var(--text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .range-page {
+    --range-key-white: var(--track);
+    --range-key-black: var(--bg);
+  }
+}
+
+[data-theme='dark'] .range-page {
+  --range-key-white: var(--track);
+  --range-key-black: var(--bg);
+}
+
+.range-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: var(--space-6) var(--page-x) var(--space-8);
+  font-size: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+/* 기본 여백 없애기. 특이도 0이라 아래의 클래스 규칙이 언제나 이긴다 */
+:where(.range-page) :where(h1, h2, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.range-page) :where(ul, ol) {
+  list-style: none;
+}
+
+.range-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ───────── 버튼 ─────────
+   노래 화면과 같은 모양(docs/design/DESIGN.md 5절). 보통 버튼은 테두리 없이 글자만, 검은 채움은 주 버튼에만 */
+.range-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--control);
+  padding: 0 var(--space-6);
+  border: var(--line) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-3);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.range-btn:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+.range-btn:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+.range-btn:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.range-btn--primary {
+  height: var(--control-lg);
+  border: 0;
+  background: var(--text);
+  color: var(--on-text);
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+}
+
+.range-btn--primary:disabled {
+  background: var(--track);
+  color: var(--text-muted);
+}
+
+/* 작은 버튼: 높이 36, 글자 13. 글자를 줄 끝에 맞추고 누르는 자리는 양옆으로 12씩 더 둔다 */
+.range-btn--small {
+  height: var(--control-sm);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  font-size: var(--text-2);
+}
+
+/* 키 조절의 −·+: 테두리 없는 글자, 누르는 자리 40 */
+.range-btn--step {
+  width: calc(var(--control-sm) * 10 / 9);
+  height: calc(var(--control-sm) * 10 / 9);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0;
+  font-size: var(--text-4);
+}
+
+/* 고르기(시작음): 글자를 나란히 놓고 고른 것만 굵은 글자와 밑줄 */
+.range-btn[aria-pressed] {
+  height: calc(var(--control-sm) * 10 / 9);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+}
+
+/* 밑줄은 배경 그림으로 긋는다. 안쪽 그림자(inset box-shadow)로 그으면 배율 150% 같은 화면에서 반대쪽 가장자리에 가는 선이 남는다 */
+.range-btn[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  background: linear-gradient(var(--text), var(--text)) left bottom / 100% var(--mark) no-repeat;
+}
+
+/* 버튼 안의 덧붙임(음이름) */
+.range-btn__sub {
+  color: var(--text-muted);
+  font-size: var(--text-1);
+  font-weight: var(--weight-regular);
+}
+
+/* 작은 버튼 묶음(다시 측정·직접 수정, 들어보기·지우기) */
+.range-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+/* 화면 맨 아래의 버튼 묶음: 주 버튼 아래에 보통 버튼 */
+.range-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+/* ───────── 글자 ───────── */
+
+/* 이름표: 보조 글자색 13 */
+.range-label {
+  color: var(--text-muted);
+  font-size: var(--text-2);
+  font-weight: var(--weight-regular);
+}
+
+/* 단계 제목(음역 테스트, 저음 측정, 측정 결과) */
+.range-title {
+  margin-top: var(--space-4);
+  font-size: var(--text-4);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+}
+
+/* 화면 하나를 차지하는 한 줄(음역을 아직 안 쟀을 때, 소리를 못 들었을 때) */
+.range-headline {
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-title);
+}
+
+.range-headline--warn {
+  color: var(--warn);
+}
+
+/* 제목 아래 한 줄(음역 폭 등) */
+.range-sub {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+/* 내 음역: 큰 숫자(60) */
+.range-hero {
+  font-size: var(--text-hero);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-title);
+  letter-spacing: -0.02em;
+}
+
+/* 기준음과 찾은 음: 가장 큰 숫자(128) */
+.range-big {
+  margin-top: var(--space-4);
+  font-size: var(--text-big);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-flat);
+  letter-spacing: -0.02em;
+  transition: color var(--dur-1) var(--ease);
+}
+
+/* 기준음을 듣는 동안은 보조 글자색, 따라 부를 차례가 되면 글자색 */
+.range-big[data-phase='listening'] {
+  color: var(--text-muted);
+}
+
+/* 찾은 음: 단계 표시 아래 24에 이름표, 바로 아래 큰 음이름 */
+.range-found {
+  margin-top: var(--space-6);
+}
+
+.range-found + .range-big {
+  margin-top: 0;
+}
+
+/* 알림: 상자 없이 경고색 굵은 글자 한 줄(docs/design/DESIGN.md 5절 알림) */
+.range-warning {
+  margin-top: var(--space-4);
+  color: var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
+/* 개발용 표시(가짜 목소리로 진행할 때만) */
+.range-note {
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+/* ───────── 음역을 아직 안 쟀을 때, 소리를 못 들었을 때 ─────────
+   한 줄(과 건반)을 위아래 남는 자리 사이에 둔다 */
+.range-empty__body {
+  margin: auto 0;
+}
+
+/* ───────── 진행 단계 ─────────
+   실제 순서가 있는 내용이라 번호를 붙인다. 지난 단계는 글자색, 지금 단계는 굵게. 밑줄과 칸막이는 없다(docs/design/DESIGN.md 5절 단계 표시) */
+.range-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  counter-reset: range-step;
+  color: var(--text-muted);
+  font-size: var(--text-2);
+}
+
+.range-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-sm);
+  white-space: nowrap;
+  counter-increment: range-step;
+}
+
+.range-steps li::before {
+  content: counter(range-step);
+}
+
+.range-steps li.is-done {
+  color: var(--text);
+}
+
+.range-steps li.is-active {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* ───────── 안내 ───────── */
+
+/* 준비물: 한 줄씩, 선 없이 */
+.range-checklist {
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.range-checklist li {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-8);
+}
+
+/* 설정 한 줄: 왼쪽에 이름이나 키, 오른쪽에 고르기나 작은 버튼 */
+.range-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control);
+}
+
+.range-seg {
+  display: inline-flex;
+  gap: var(--space-6);
+}
+
+/* 키: − 값 +. 값은 22 굵게 */
+.range-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-4) + var(--space-1));
+}
+
+.range-stepper__note {
+  min-width: calc(var(--space-6) * 2 + var(--space-1));
+  font-size: var(--text-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-flat);
+  text-align: center;
+}
+
+/* ───────── 건반 ─────────
+   높이 64(부스 128), 가로로만 늘어난다. 아래에 C 이름표 */
+.range-keyboard {
+  margin-top: var(--space-6);
+}
+
+.range-keyboard svg {
+  display: block;
+  width: 100%;
+  height: calc(var(--space-8) * 2);
+}
+
+.range-key--white {
+  fill: var(--range-key-white);
+  stroke: var(--border);
+  stroke-width: var(--line);
+  vector-effect: non-scaling-stroke;
+}
+
+.range-key--black {
+  fill: var(--range-key-black);
+}
+
+.range-key--target {
+  fill: var(--text);
+  stroke: var(--text);
+  stroke-width: var(--line);
+  vector-effect: non-scaling-stroke;
+}
+
+.range-keyboard__chest {
+  fill: var(--text-muted);
+}
+
+.range-keyboard__falsetto {
+  fill: var(--text-faint);
+}
+
+.range-keyboard__heard {
+  fill: var(--text);
+}
+
+.range-keyboard__labels {
+  position: relative;
+  height: calc(var(--space-4) + var(--space-0-5));
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+.range-keyboard__labels span {
+  position: absolute;
+  top: 0;
+}
+
+/* ───────── 측정 ───────── */
+
+/* 음정 막대: 가운데 3분의 1이 맞는 구간, 가운데 선, 지금 목소리를 가리키는 바늘 */
+.range-meter {
+  position: relative;
+  height: var(--space-6);
+  margin-top: var(--space-6);
+  border-radius: var(--radius-bar);
+  background: var(--border);
+}
+
+.range-meter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.range-meter .range-meter__zone {
+  left: 33.33%;
+  width: 33.34%;
+  background: var(--text-faint);
+}
+
+.range-meter .range-meter__center {
+  left: 50%;
+  width: var(--mark);
+  margin-left: calc(var(--mark) / -2);
+  background: var(--text-muted);
+}
+
+.range-meter .range-meter__needle {
+  top: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  width: var(--space-2);
+  margin-left: calc(var(--space-2) / -2);
+  border-radius: var(--radius-bar);
+  background: var(--text);
+}
+
+.range-meter__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+/* 음을 유지한 시간: 가는 줄이 청록으로 찬다 */
+.range-hold {
+  height: var(--space-1);
+  margin-top: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-bar);
+  background: var(--border);
+}
+
+.range-hold i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ───────── 측정 결과, 직접 수정 ───────── */
+.range-fields {
+  margin-top: var(--space-2);
+}
+
+.range-field {
+  padding: var(--space-2) 0;
+}
+
+.range-field__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: calc(var(--control-sm) * 10 / 9);
+  margin-top: var(--space-1);
+}
+
+.range-field__empty {
+  color: var(--text-muted);
+}
+
+/* ───────── 내 음역 ─────────
+   음역 묶음(이름표·큰 숫자·건반·버튼)과 기록. 폰과 컴퓨터는 위아래로, 부스는 좌우로 놓는다 */
+.range-mine__main {
+  display: flex;
+  flex-direction: column;
+}
+
+.range-mine .range-buttons {
+  margin-top: var(--space-3);
+}
+
+.range-heading {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: var(--text-3);
+  font-weight: var(--weight-semibold);
+}
+
+/* 기록 한 건: 왼쪽 위 음역(굵게), 오른쪽 위 날짜, 왼쪽 아래 바로 앞 기록과의 차이, 오른쪽 아래 어떻게 정했는지. 줄 사이에 선 없음 */
+.range-history li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-0-5) var(--space-3);
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--text-1);
+}
+
+.range-history b {
+  color: var(--text);
+  font-size: var(--text-2);
+  font-weight: var(--weight-semibold);
+}
+
+.range-history li > :nth-child(even) {
+  text-align: right;
+}
+
+/* ───────── 넓은 화면(컴퓨터, 부스) ─────────
+   버튼은 한 줄(주 버튼 너비 280, 부스 560. 그만두기는 오른쪽 끝), 측정 중에는 기준음(같은 너비) 오른쪽에 음정 막대 */
+@media (min-width: 761px) {
+  .range-page {
+    padding-top: var(--space-8);
+  }
+
+  .range-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .range-actions .range-btn--primary {
+    width: calc(var(--space-10) * 7);
+  }
+
+  .range-actions__end {
+    margin-right: calc(-1 * var(--space-6));
+    margin-left: auto;
+  }
+
+  .range-measure {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--space-6) * 2);
+    margin-top: var(--space-6);
+  }
+
+  .range-measure .range-big {
+    flex: none;
+    width: calc(var(--space-10) * 7);
+    margin-top: 0;
+  }
+
+  .range-feedback {
+    flex: 1;
+  }
+
+  .range-feedback .range-meter {
+    margin-top: 0;
+  }
+}
+
+/* 부스: 화면 가장자리 여백 위아래 64·좌우 96. 측정 중의 건반은 높이 150(시안 값).
+   부스 시안은 측정 중 화면뿐이라, 나머지는 한 화면(1080)에 들어가게만 맞춘다: 안내의 준비물은 한 줄에 나란히,
+   결과·직접 수정의 세 음은 세 칸에 나란히(건반처럼 왼쪽이 낮은 음), 내 음역은 기록을 오른쪽 칸(640)에 둔다 */
+[data-device='booth'] .range-page {
+  padding: var(--space-8) var(--page-x);
+}
+
+[data-device='booth'] .range-measure ~ .range-keyboard svg {
+  height: 150px;
+}
+
+[data-device='booth'] .range-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+[data-device='booth'] .range-checklist li {
+  min-height: var(--space-6);
+}
+
+[data-device='booth'] .range-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-8);
+}
+
+[data-device='booth'] .range-mine {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: calc(var(--space-6) * 2);
+}
+
+[data-device='booth'] .range-mine__main {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-device='booth'] .range-mine__history {
+  flex: none;
+  width: calc(var(--space-8) * 10);
+}
+
+[data-device='booth'] .range-mine .range-heading {
+  margin-top: 0;
+}
