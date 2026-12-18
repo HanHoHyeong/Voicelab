@@ -173,8 +173,15 @@ function drawNotes(ctx: CanvasRenderingContext2D, layout: Layout, session: SingS
 
     ctx.beginPath()
     ctx.roundRect(x0, top, width, bar, Math.min(style.barRadius, bar / 2, width / 2))
-    ctx.fillStyle = style.track
-    ctx.fill()
+    // 가성으로 부를 음(곡 자료에 확실히 적힌 곳)은 힌트가 켜져 있으면 속이 빈 막대로 그린다
+    if (view.hints && note.register === 'falsetto') {
+      ctx.strokeStyle = style.text
+      ctx.lineWidth = Math.max(1, style.mark * 0.75)
+      ctx.stroke()
+    } else {
+      ctx.fillStyle = style.track
+      ctx.fill()
+    }
 
     const judged = runsFor(session, index, note, layout.now)
     if (judged) {

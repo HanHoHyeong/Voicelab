@@ -9,8 +9,10 @@
  *
  * 가져오는 것: 음절과 음표, 가사 줄과 띄어쓰기, 구간, 마디 시각, 소절 중간의 숨, 비브라토와 길게 끄는 음(롱톤) 표시,
  * 음절 세기(셈여림), 원곡 음정 곡선에서 찾은 올림음·내림음.
- * 가져오지 않는 것: 발음·강세·메모 같은 글 표시, 끝까지 채워 부르기 밑줄(hold), 발성 구분(앱이 음높이 기준으로 채운다) 등
- * 앱에 쓸 곳이 없는 정보.
+ * 발성은 확실한 것만 가져온다: 가사지 data.sure의 가성(코치 표기와 측정값이 뚜렷한 곳)과,
+ * 길게 끄는 음절 가운데 A4 이상인 음(두성 구역). 나머지 음은 발성을 비워 두고 앱도 채우지 않는다(data/songs.ts).
+ * 가사지 표현 층(세기, 숨, 점점 세게·여리게, 발음, 강조, 호흡 %, 메모 등)은 음절 번호 그대로 sheet.json에 따로 쓴다.
+ * 노래방 화면의 '표현' 켜기가 이 파일을 읽어 가사지와 같은 표시를 그린다(음절 k = 가사가 붙은 k번째 음표).
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { extname, join, relative } from 'node:path'
@@ -32,6 +34,9 @@ const BEND_TAIL = 0.15
 const BEND_MIN_SEMITONES = 1
 const BEND_MIN_REST = 0.1
 const TECHNIQUE_ORDER = ['bendUp', 'bendDown', 'vibrato', 'longTone']
+/** 두성 구역으로 표시할 가장 낮은 음(A4)과 음의 최소 길이(초). 길게 끄는 음절(data.sure의 'h') 안에서만 본다. */
+const HEAD_MIDI = 69
+const MIN_HEAD_NOTE = 0.15
 const SECTION_TYPES = [
   [/전주|인트로/, 'intro'],
   [/간주/, 'interlude'],
@@ -71,6 +76,7 @@ const duration = data.dur
 const notes = buildNotes(data)
 const stats = { vibrato: 0, longTone: 0, bendUp: 0, bendDown: 0, tooShort: 0 }
 markTechniques(data, notes, stats)
+const registers = markRegisters(data, notes)
 findBends(data.contour, notes, stats)
 const { phrases, sections } = buildPhrasesAndSections(data, notes, duration)
 const breaths = buildBreaths(data, notes)
@@ -105,6 +111,15 @@ const song = {
 }
 writeFileSync(join(outDir, 'song.json'), `${JSON.stringify(song, null, 1)}\n`)
 
+// 가사지 표현 층: 음절 번호(i0~i1)로 적힌 표시와 줄 메모, 음절 세기(0~100), 발음
+const sheet = {
+  events: (data.ev ?? []).map(({ type, i0, i1, value, src }) => ({ type, i0, i1, value: value ?? null, src })),
+  tips: (data.tips ?? []).map(({ i0, value, src }) => ({ i0, value, src })),
+  intensity: data.int ?? [],
+  pron: data.pron ?? [],
+}
+writeFileSync(join(outDir, 'sheet.json'), `${JSON.stringify(sheet)}\n`)
+
 console.log(`${title} (${artist}) → ${relative(process.cwd(), outDir)}`)
 console.log(
   `  음표 ${notes.length}개, 소절 ${phrases.length}개, 구간 ${sections.length}개, 마디 ${bars.length}개(${bpm} BPM), 소절 중간 숨 ${breaths.length}곳`,
@@ -113,6 +128,8 @@ console.log(
   `  비브라토 ${stats.vibrato}, 롱톤 ${stats.longTone}, 올림음 ${stats.bendUp}, 내림음 ${stats.bendDown}` +
     (stats.tooShort > 0 ? ` (음이 짧아 뺀 표시 ${stats.tooShort}개)` : ''),
 )
+console.log(`  표현 표시 ${sheet.events.length}개, 줄 메모 ${sheet.tips.length}개 → sheet.json`)
+console.log(`  발성 표시(확실한 곳만): 가성 ${registers.falsetto}, 두성 구역 ${registers.head}` + (registers.found ? '' : ' (가사지에 발성 자료 없음)'))
 console.log(`  반주 ${relative(folder, mrFile)} → ${backingName}, 커버 ${cover ? `${relative(folder, cover.file)}에서` : '없음'}`)
 
 // ---------------------------------------------------------------------------
@@ -219,6 +236,22 @@ function markTechniques(source, notes, counts) {
     if (!note.techniques.has(technique)) counts[technique] += 1
     note.techniques.add(technique)
   }
+}
+
+/**
+ * 확실한 발성만 음표에 붙인다. 가사지의 data.sure는 음절마다 'f'(가성), 'h'(0.4초 넘게 끄는 음절), ''(모름)이다.
+ * 'h' 음절에서는 A4 이상이고 너무 짧지 않은 음만 두성으로 본다. 흉성·믹스는 녹음만으로 가릴 수 없어 적지 않는다.
+ */
+function markRegisters(source, notes) {
+  const counts = { falsetto: 0, head: 0, found: Array.isArray(source.sure) }
+  if (!counts.found) return counts
+  for (const note of notes) {
+    const sure = source.sure[note.syllable]
+    if (sure === 'f') note.register = 'falsetto'
+    else if (sure === 'h' && note.midi >= HEAD_MIDI && note.end - note.start >= MIN_HEAD_NOTE) note.register = 'head'
+    if (note.register) counts[note.register] += 1
+  }
+  return counts
 }
 
 /**
@@ -356,6 +389,7 @@ function toSongNote(note) {
     duration: round(round(note.end) - start),
     midi: note.midi,
     ...(note.lyric ? { lyric: note.lyric } : {}),
+    ...(note.register ? { register: note.register } : {}),
     dynamics: note.dynamics,
     ...(techniques.length ? { techniques } : {}),
   }

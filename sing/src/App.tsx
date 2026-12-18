@@ -1,5 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import AudioLabPage from './audio/AudioLabPage'
+import CounterPage from './features/kiosk/CounterPage'
+import KioskPage from './features/kiosk/KioskPage'
+import RemotePage from './features/kiosk/RemotePage'
 import CameraPage from './features/camera'
 import RangePage from './features/range'
 import SingPage from './features/sing'
@@ -11,7 +14,15 @@ interface Route {
   Page: ComponentType
 }
 
+/** 메뉴 없이 화면 전체를 쓰는 주소: 노래방 키오스크(TV)와 휴대폰 리모컨 */
+const FULLSCREEN_ROUTES: Record<string, ComponentType> = {
+  '/kiosk': KioskPage,
+  '/remote': RemotePage,
+  '/counter': CounterPage,
+}
+
 const ROUTES: Route[] = [
+  { path: '/kiosk', label: '노래방', Page: KioskPage },
   { path: '/songs', label: '곡 선택', Page: SongsPage },
   { path: '/sing', label: '노래하기', Page: SingPage },
   { path: '/range', label: '음역대', Page: RangePage },
@@ -20,7 +31,7 @@ const ROUTES: Route[] = [
 ]
 
 function currentPath(): string {
-  return window.location.hash.replace(/^#/, '').split('?')[0] || ROUTES[0].path
+  return window.location.hash.replace(/^#/, '').split('?')[0] || '/songs'
 }
 
 export default function App() {
@@ -32,7 +43,10 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const route = ROUTES.find((r) => r.path === path) ?? ROUTES[0]
+  const Fullscreen = FULLSCREEN_ROUTES[path]
+  if (Fullscreen) return <Fullscreen />
+
+  const route = ROUTES.find((r) => r.path === path) ?? ROUTES[1]
 
   return (
     <div className="app">
