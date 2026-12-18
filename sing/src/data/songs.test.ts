@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SONGS, findSong, selectSong, selectedSong } from './songs'
+import type { Song } from '../core/types'
+import { SONGS, findSong, selectSong, selectedSong, withRegisters } from './songs'
 
 const EPSILON = 1e-6
 
@@ -126,5 +127,33 @@ describe.each(SONGS.map((song) => [song.title, song] as const))('곡 데이터: 
       const sounding = song.notes.some((note) => note.start < time - EPSILON && time + EPSILON < note.start + note.duration)
       expect(sounding, `숨 ${time}초`).toBe(false)
     })
+  })
+})
+
+describe('발성 채우기', () => {
+  const base: Song = {
+    id: 'test',
+    title: '시험',
+    artist: '시험',
+    bpm: 60,
+    beatsPerBar: 4,
+    duration: 4,
+    notes: [
+      { start: 0, duration: 1, midi: 60 },
+      { start: 1, duration: 1, midi: 72 },
+    ],
+    phrases: [],
+    sections: [],
+  }
+
+  it('발성이 하나도 없는 곡은 음높이로 채운다', () => {
+    expect(withRegisters(base).notes.every((note) => note.register)).toBe(true)
+  })
+
+  it('확실한 곳만 적은 곡은 빈 음을 채우지 않는다', () => {
+    const curated: Song = { ...base, notes: [{ ...base.notes[0] }, { ...base.notes[1], register: 'falsetto' }] }
+    const result = withRegisters(curated)
+    expect(result.notes[0].register).toBeUndefined()
+    expect(result.notes[1].register).toBe('falsetto')
   })
 })

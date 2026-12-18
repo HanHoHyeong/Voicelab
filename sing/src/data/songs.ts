@@ -6,8 +6,12 @@ import { demoSong } from './demoSong'
 import { noonRunSong } from './noonRunSong'
 import { DEFAULT_REGISTERS, registerFor } from './songBuilder'
 
-/** 로컬 곡 파일에는 발성 구분이 없다. 더미 곡과 같은 음높이 기준으로 채운다. */
-function withRegisters(song: Song): Song {
+/**
+ * 발성 구분이 하나도 없는 곡은 더미 곡과 같은 음높이 기준으로 채운다.
+ * 하나라도 적혀 있으면 확실한 곳만 골라 적은 곡이라(scripts/import-lyric-sheet.mjs) 빈 음은 그대로 둔다.
+ */
+export function withRegisters(song: Song): Song {
+  if (song.notes.some((note) => note.register)) return song
   return {
     ...song,
     notes: song.notes.map((note) => (note.register ? note : { ...note, register: registerFor(note.midi, DEFAULT_REGISTERS) })),

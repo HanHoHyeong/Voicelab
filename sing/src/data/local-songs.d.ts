@@ -6,3 +6,21 @@ declare module 'virtual:local-songs' {
   const songs: import('../core/types').Song[]
   export default songs
 }
+
+declare module 'virtual:local-backgrounds' {
+  /** 노래방 배경 영상·사진(src/data/local/_backgrounds/). 빌드에는 빈 목록. */
+  const backgrounds: { url: string; kind: 'video' | 'image' }[]
+  export default backgrounds
+}
+
+declare module 'virtual:local-chart' {
+  /** 노래방 인기차트(src/data/local/_chart.json). 없거나 빌드면 null. */
+  const chart: { source: string; fetchedAt: string; entries: { rank: number; number: number; title: string; artist: string }[] } | null
+  export default chart
+}
+
+declare module 'virtual:local-covers' {
+  /** 곡 번호 → 앨범 커버 주소(src/data/local/_covers/). 빌드면 빈 객체. */
+  const covers: Record<string, string>
+  export default covers
+}

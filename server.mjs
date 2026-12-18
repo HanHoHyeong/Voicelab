@@ -6,6 +6,7 @@ import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { createAuthHandler } from './auth.mjs';
+import { createKioskApi } from './kiosk-api.mjs';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const port = Number(process.env.PORT || 4173);
@@ -25,6 +26,9 @@ if (process.env.AUTH_DB_PATH) {
   };
 }
 const handleAuth = createAuthHandler({...process.env,AUTH_ORIGIN:authOrigin.origin,DB});
+// 노래방 키오스크 API. 예약·점수·꿀팁을 SQLite 파일 하나에 둔다(기본 kiosk.sqlite, git이 무시한다)
+const {DatabaseSync:KioskDatabase} = await import('node:sqlite');
+const handleKiosk = createKioskApi({db:new KioskDatabase(process.env.KIOSK_DB_PATH || fileURLToPath(new URL('./kiosk.sqlite',import.meta.url)))});
 const types = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
@@ -50,6 +54,10 @@ const server = createServer(async (req, res) => {
         headers['set-cookie'] = response.headers.getSetCookie?.() ?? headers['set-cookie'].split(', ');
       }
       res.writeHead(response.status,headers).end(Buffer.from(await response.arrayBuffer()));
+      return;
+    }
+    if (pathname.startsWith('/api/')) {
+      await handleKiosk(req,res,url);
       return;
     }
     if (!['GET','HEAD'].includes(req.method)) {
